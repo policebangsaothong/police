@@ -1,0 +1,333 @@
+/* วิเคราะห์อาชญากรรม — แผนที่จุดเกิดเหตุ + นาฬิกาอาชญากรรม
+ * แหล่งข้อมูล (ดึงสดทุกครั้งที่เปิดหน้า):
+ *   1) ชีทรับแจ้งเหตุ 191 (แท็บรายเดือน) — จัดกลุ่มคดี 1–5 จากประเภทเหตุ ตามแบบเดียวกับแดชบอร์ด 191
+ *   2) แท็บ "รถจักรยานยนต์หาย" ในชีทข้อมูลท้องถิ่น (กลุ่มที่ 2 ความผิดเกี่ยวกับทรัพย์)
+ */
+(function(){
+  'use strict';
+  var MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
+  var DOW = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+  var CATS = [
+    null,
+    { name: 'กลุ่มที่ 1 ชีวิต ร่างกาย และเพศ', short: 'ชีวิต ร่างกาย เพศ', c: '#e4572e' },
+    { name: 'กลุ่มที่ 2 ความผิดเกี่ยวกับทรัพย์', short: 'ความผิดต่อทรัพย์', c: '#e3a008' },
+    { name: 'กลุ่มที่ 3 คดีความผิดพิเศษ', short: 'คดีพิเศษ', c: '#22a55a' },
+    { name: 'กลุ่มที่ 4 รัฐเป็นผู้เสียหาย', short: 'รัฐเป็นผู้เสียหาย', c: '#3b82f6' },
+    { name: 'กลุ่มที่ 5 เหตุอื่น ๆ', short: 'เหตุอื่น ๆ', c: '#a855f7' }
+  ];
+  var INC_ID = '1t2cDw5JzW2Q2GIJ9ipQKsp65fccHpwk0l1V6hUc9v70';
+  var LOST_SID = '1961H33DBY2Q1iLwByXm0ZB70-s-3jYyZWHzFeELZ4Wg', LOST_GID = 3001;
+
+  // ---------- ตัวช่วย ----------
+  function el(id){ return document.getElementById(id); }
+  function esc(x){ return String(x == null ? '' : x).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function p2(n){ return (n < 10 ? '0' : '') + n; }
+  function hrLabel(h){ return p2(h) + '.00–' + p2(h) + '.59'; }
+  function fdate(d){ return d ? d.getDate() + ' ' + MON[d.getMonth()] + ' ' + String((d.getFullYear() + 543) % 100) : '-'; }
+  function parseCSV(t){
+    var out = [], row = [], f = '', q = false;
+    for(var i = 0; i < t.length; i++){
+      var c = t[i];
+      if(q){ if(c === '"'){ if(t[i + 1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+      else if(c === '"') q = true; else if(c === ','){ row.push(f); f = ''; } else if(c === '\n'){ row.push(f); out.push(row); row = []; f = ''; } else if(c !== '\r') f += c;
+    }
+    if(f !== '' || row.length){ row.push(f); out.push(row); }
+    return out;
+  }
+  function thDate(t){ // "1 ต.ค.69  08.44 น." -> Date
+    if(!t) return null; var m = t.match(/(\d{1,2})\s*([ก-๙]+\.[ก-๙]+\.?)\s*(\d{2,4})/); if(!m) return null;
+    var mi = MON.findIndex(function(x){ return m[2].replace(/\.$/, '') === x.replace(/\.$/, ''); }); if(mi < 0) return null;
+    var y = +m[3]; if(y < 100) y += 2500; if(y > 2400) y -= 543;
+    return new Date(y, mi, +m[1]);
+  }
+  function hms(t){ var m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); return m && +m[1] < 24 ? [+m[1], +m[2]] : null; }
+  function maskPhone(t){ return String(t || '').replace(/(?:\+?66|0)\d(?:[\s-]?\d){7,9}/g, '(ปิดเบอร์)').replace(/\b\d{9,10}\b/g, '(ปิดเบอร์)').replace(/\?{2,}/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
+  function cat191(t){ // กลุ่มคดี 1–5 จากประเภทเหตุ (ตรงกับแดชบอร์ด 191)
+    if(/ฆ่าตัวตาย/.test(t)) return 5;
+    if(/ทำร้าย|ทะเลาะ|วิวาท|ฆ่า|ยิง|แทง|ข่มขู่|ชกต่อย|ข่มขืน|อนาจาร|ล่วงละเมิด|กระทำชำเรา|ทางเพศ|ลักพาตัว|หน่วงเหนี่ยว/.test(t)) return 1;
+    if(/ยาเสพติด|ยาบ้า|ไอซ์|กัญชา|กระท่อม|เสพ|อาวุธปืน|พกพาอาวุธ|วัตถุระเบิด|พนัน|ค้าประเวณี|ต่างด้าว|เข้าเมือง/.test(t)) return 4;
+    if(/บุหรี่เถื่อน|ลิขสิทธิ์|ป่าไม้|คอมพิวเตอร์|ออนไลน์|คอลเซ็นเตอร์|ฉ้อโกงประชาชน|ศุลกากร|ของเถื่อน|สิ่งผิดก[ฎฏ]หมาย|ผิดก[ฎฏ]หมาย|สิ่งแวดล้อม/.test(t)) return 3;
+    if(/ลักทรัพย์|วิ่งราว|ชิงทรัพย์|ปล้น|หาย|ขโมย|งัด|ฉ้อโกง|รับของโจร|เสียทรัพย์|บุกรุก|ยักยอก/.test(t)) return 2;
+    return 5;
+  }
+  // จุดอยู่ในเขตตรวจใด (zones.geojson พิกัด [lng,lat])
+  var geo = null;
+  function pip(x, y, ring){ var a = false; for(var i = 0, j = ring.length - 1; i < ring.length; j = i++){ var xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1]; if(((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) a = !a; } return a; }
+  function zoneOf(lat, lng){ if(!geo || lat == null) return ''; for(var i = 0; i < geo.features.length; i++){ var f = geo.features[i]; if(f.geometry.type === 'Polygon' && pip(lng, lat, f.geometry.coordinates[0])) return f.properties.name; } return ''; }
+  function zoneColor(z){ var c = '#d4af37'; if(geo) geo.features.forEach(function(f){ if(f.properties.name === z) c = f.properties.color; }); return c; }
+
+  // ---------- โหลดชีท 191 ----------
+  function incTabs(){
+    var T = [{ gid: 0, m: [2026, 8], label: 'ก.ย.69' }, { gid: 802412987, m: [2026, 9], label: 'ต.ค.69' }, { gid: 1362863962, m: [2026, 10], label: 'พ.ย.69' }];
+    var now = new Date(), y = 2026, m = 10;
+    for(;;){ m++; if(m > 11){ m = 0; y++; } if(new Date(y, m, 1) > new Date(now.getFullYear(), now.getMonth() + 2, 1)) break; T.push({ sheet: MON[m] + String((y + 543) % 100), m: [y, m], label: MON[m] + String((y + 543) % 100) }); }
+    return T;
+  }
+  function loadInc(cfg){
+    var url = 'https://docs.google.com/spreadsheets/d/' + INC_ID + '/gviz/tq?tqx=out:csv&headers=0&' + (cfg.sheet ? 'sheet=' + encodeURIComponent(cfg.sheet) : 'gid=' + cfg.gid) + '&t=' + Date.now();
+    return fetch(url, { cache: 'no-store' }).then(function(r){ if(!r.ok) throw new Error('HTTP ' + r.status); return r.text(); }).then(function(txt){
+      if(/^\s*</.test(txt)) throw new Error('not shared');
+      var rows = parseCSV(txt).filter(function(r){ return r.some(function(c){ return c.trim() !== ''; }); });
+      var hi = rows.findIndex(function(r){ return r.some(function(c){ return /หมายเลขเหตุ/.test(c); }); }); if(hi < 0) return [];
+      var H = rows[hi].map(function(c){ return c.trim(); }), body = rows.slice(hi + 1);
+      function c(re){ return H.findIndex(function(h){ return re.test(h); }); }
+      var C = { no: c(/หมายเลขเหตุ/), type: c(/^เหตุ/), date: c(/วันที่รับแจ้ง/), det: c(/รายละเอียด/), place: c(/สถานที่/), unit: c(/จนท\.ปฏิบัติ/), close: c(/ปิดเหตุ/) };
+      var tRecv = c(/เวลารับแจ้ง/) >= 0 ? c(/เวลารับแจ้ง/) : C.date + 1;
+      function nums(i){ return body.map(function(r){ return (r[i] || '').trim(); }).filter(function(v){ return /^-?\d+\.\d{3,}$/.test(v); }).map(Number); }
+      var cLat = c(/^lat/i), cLng = c(/^lon|^lng/i);
+      if(cLat < 0) cLat = H.findIndex(function(h, i){ var n = nums(i); return !h && n.length && n.every(function(x){ return x > 5 && x < 21; }); });
+      if(cLng < 0) cLng = H.findIndex(function(h, i){ var n = nums(i); return !h && n.length && n.every(function(x){ return x > 97 && x < 106; }); });
+      function g(r, i){ return i >= 0 ? (r[i] || '').trim() : ''; }
+      var seen = {}, out = [];
+      body.forEach(function(r){
+        var no = g(r, C.no); if(!no || seen[no]) return; seen[no] = 1;
+        var ds = g(r, C.date), d = thDate(ds); if(!d) return;
+        var tm = hms(g(r, tRecv)) || hms(ds.replace(/^[^ ]+\s*[ก-๙.]+\s*\d{2,4}/, ''));
+        if(tm) d.setHours(tm[0], tm[1]);
+        var lat = parseFloat(g(r, cLat)), lng = parseFloat(g(r, cLng)), ok = isFinite(lat) && isFinite(lng) && lat > 5 && lat < 21 && lng > 97 && lng < 106;
+        var type = g(r, C.type) || 'ไม่ระบุประเภท', unit = maskPhone(g(r, C.unit)), zone = ok ? zoneOf(lat, lng) : '';
+        if(!zone){ var z = (unit.match(/(?:เขต|เสาธง)\s*(12[1-3])/) || [])[1]; if(z) zone = 'เขต ' + z; }
+        out.push({ src: '191', no: no, d: d, hour: tm ? tm[0] : null, cat: cat191(type), type: type, place: maskPhone(g(r, C.place)), det: maskPhone(g(r, C.det)),
+          result: maskPhone(g(r, C.close)), zone: zone, lat: ok ? lat : null, lng: ok ? lng : null });
+      });
+      // แท็บที่เรียกตามชื่อแต่ยังไม่มี gviz จะคืนแท็บแรกมาแทน: เก็บไว้เฉพาะเมื่อเหตุส่วนใหญ่อยู่ในเดือนนั้น
+      if(cfg.sheet){ var inM = out.filter(function(x){ return x.d.getFullYear() === cfg.m[0] && x.d.getMonth() === cfg.m[1]; }).length; if(inM < out.length * .5) return []; }
+      return out;
+    });
+  }
+  // ---------- โหลดแท็บรถหาย (JSONP gviz) ----------
+  function loadLost(){
+    return new Promise(function(ok, no){
+      var cb = '__crLost' + Date.now(), s = document.createElement('script'), done = false;
+      function end(t){ if(done) return; done = true; clearTimeout(tm); try{ delete window[cb]; }catch(e){ window[cb] = undefined; } if(s.parentNode) s.parentNode.removeChild(s); t ? ok(t) : no(new Error('lost')); }
+      var tm = setTimeout(function(){ end(null); }, 15000);
+      window[cb] = function(r){ end(r && r.status !== 'error' && r.table ? r.table : null); };
+      s.onerror = function(){ end(null); };
+      s.src = 'https://docs.google.com/spreadsheets/d/' + LOST_SID + '/gviz/tq?tqx=out:json;responseHandler:' + cb + '&gid=' + LOST_GID + '&headers=1&_=' + Date.now();
+      document.head.appendChild(s);
+    }).then(function(t){
+      var P = window.__ltParse; if(!P) return [];
+      return P(t).filter(function(x){ return x.d; }).map(function(x){
+        var d = new Date(+x.d), tm = hms(x.timeTxt); if(tm) d.setHours(tm[0], tm[1]);
+        return { src: 'lost', no: x.cno, d: d, hour: x.hour, cat: 2, type: 'รถจักรยานยนต์หาย', place: x.place, det: [x.brand, x.model, x.color && 'สี' + x.color, x.plate].filter(Boolean).join(' '),
+          result: x.back ? 'ได้รถคืนแล้ว' : 'ยังไม่ได้คืน', zone: x.zone || zoneOf(x.lat, x.lng), lat: x.lat, lng: x.lng };
+      });
+    });
+  }
+
+  // ---------- สถานะ ----------
+  var ALL = null, busy = false, selHour = null, cats = { 1: true, 2: true, 3: true, 4: true, 5: false }, srcOn = { '191': true, lost: true };
+  var map = null, mode = 'pt', is3d = true, satApply = null, popup = null;
+
+  function filtered(ignoreHour){
+    var p = el('crPeriod').value, z = el('crZone').value, now = new Date(), a = null, b = null;
+    if(p === 'month'){ a = new Date(now.getFullYear(), now.getMonth(), 1); }
+    else if(p === 'prev'){ a = new Date(now.getFullYear(), now.getMonth() - 1, 1); b = new Date(now.getFullYear(), now.getMonth(), 1); }
+    else if(p === '3m'){ a = new Date(now.getFullYear(), now.getMonth() - 2, 1); }
+    else if(p === 'year'){ a = new Date(now.getFullYear(), 0, 1); }
+    return (ALL || []).filter(function(x){
+      if(!srcOn[x.src] || !cats[x.cat]) return false;
+      if(a && x.d < a) return false; if(b && x.d >= b) return false;
+      if(z && x.zone !== z) return false;
+      if(!ignoreHour && selHour != null && x.hour !== selHour) return false;
+      return true;
+    });
+  }
+
+  // ---------- นาฬิกาอาชญากรรม ----------
+  function heat(t){ // 0..1 -> ทอง -> แดง
+    var A = [212, 175, 55], B = [229, 57, 53];
+    return 'rgb(' + A.map(function(v, i){ return Math.round(v + (B[i] - v) * t); }).join(',') + ')';
+  }
+  function drawClock(L){
+    var h = [], i; for(i = 0; i < 24; i++) h.push(0);
+    L.forEach(function(x){ if(x.hour != null) h[x.hour]++; });
+    var mx = Math.max.apply(null, h), tot = h.reduce(function(a, b){ return a + b; }, 0), C = 170, R0 = 62, R1 = 132, s = '';
+    function pt(r, a){ return (C + r * Math.sin(a)).toFixed(1) + ',' + (C - r * Math.cos(a)).toFixed(1); }
+    // วงนอก: กลางวัน (06–18) / กลางคืน
+    for(i = 0; i < 24; i++){
+      var b0 = i * Math.PI / 12, b1 = (i + 1) * Math.PI / 12;
+      s += '<path d="M' + pt(R1 + 5, b0) + 'A' + (R1 + 5) + ',' + (R1 + 5) + ' 0 0 1 ' + pt(R1 + 5, b1) + 'L' + pt(R1 + 11, b1) + 'A' + (R1 + 11) + ',' + (R1 + 11) + ' 0 0 0 ' + pt(R1 + 11, b0) + 'Z" fill="' + (i >= 6 && i < 18 ? '#f2c94c' : '#3b5998') + '" opacity=".75"/>';
+    }
+    for(i = 0; i < 24; i++){
+      var a0 = i * Math.PI / 12 + .014, a1 = (i + 1) * Math.PI / 12 - .014, n = h[i];
+      // ความยาวแท่งตามจำนวน (อย่างน้อยเต็มวงพื้นหลัง)
+      var r = mx ? R0 + (R1 - R0) * (n / mx) : R0;
+      s += '<path class="bg" data-h="' + i + '" d="M' + pt(R1, a0) + 'A' + R1 + ',' + R1 + ' 0 0 1 ' + pt(R1, a1) + 'L' + pt(R0, a1) + 'A' + R0 + ',' + R0 + ' 0 0 0 ' + pt(R0, a0) + 'Z"/>';
+      if(n) s += '<path class="seg" data-h="' + i + '" d="M' + pt(r, a0) + 'A' + r + ',' + r + ' 0 0 1 ' + pt(r, a1) + 'L' + pt(R0, a1) + 'A' + R0 + ',' + R0 + ' 0 0 0 ' + pt(R0, a0) + 'Z" fill="' + heat(mx > 1 ? (n - 1) / (mx - 1) : 1) + '"' + (selHour === i ? ' stroke="#fff" stroke-width="2.5"' : '') + '/>';
+      if(selHour === i && !n) s += '<path d="M' + pt(R1, a0) + 'A' + R1 + ',' + R1 + ' 0 0 1 ' + pt(R1, a1) + 'L' + pt(R0, a1) + 'A' + R0 + ',' + R0 + ' 0 0 0 ' + pt(R0, a0) + 'Z" fill="none" stroke="#fff" stroke-width="2"/>';
+      if(n){ var m = pt(Math.max(r - 13, R0 + 12), (i + .5) * Math.PI / 12).split(','); s += '<text x="' + m[0] + '" y="' + (+m[1] + 4) + '" class="v">' + n + '</text>'; }
+      var l = pt(R1 + 25, i * Math.PI / 12).split(',');
+      s += '<text x="' + l[0] + '" y="' + (+l[1] + 4) + '" class="' + (i % 6 ? 'hl' : 'hl big') + '">' + p2(i) + '</text>';
+    }
+    var pk = mx ? h.indexOf(mx) : -1;
+    s += '<circle cx="' + C + '" cy="' + C + '" r="' + (R0 - 5) + '" class="mid"/>' +
+      '<text x="' + C + '" y="' + (C - 4) + '" class="tot">' + (selHour != null ? h[selHour] : tot) + '</text>' +
+      '<text x="' + C + '" y="' + (C + 16) + '" class="sub">' + (selHour != null ? 'เหตุ ' + hrLabel(selHour) : 'เหตุ (ระบุเวลา)') + '</text>';
+    el('crClock').innerHTML = '<svg viewBox="0 0 340 340" role="img" aria-label="นาฬิกาอาชญากรรม 24 ชั่วโมง">' + s + '</svg>';
+
+    // ช่วงเวลาเสี่ยงสูงสุด 5 อันดับ พร้อมสัดส่วนกลุ่มคดี
+    var rank = h.map(function(n, i){ return { h: i, n: n }; }).filter(function(x){ return x.n; }).sort(function(a, b){ return b.n - a.n || a.h - b.h; }).slice(0, 5);
+    el('crTop').innerHTML = rank.length ? rank.map(function(x, k){
+      var by = {}; L.forEach(function(r){ if(r.hour === x.h) by[r.cat] = (by[r.cat] || 0) + 1; });
+      var bar = [1, 2, 3, 4, 5].filter(function(c){ return by[c]; }).map(function(c){ return '<i style="flex:' + by[c] + ';background:' + CATS[c].c + '" title="' + esc(CATS[c].short) + ' ' + by[c] + '"></i>'; }).join('');
+      return '<button type="button" class="cr-rk' + (selHour === x.h ? ' on' : '') + '" data-h="' + x.h + '"><span class="no">' + (k + 1) + '</span><span class="t"><b>' + hrLabel(x.h) + ' น.</b><span class="mix">' + bar + '</span></span><span class="n">' + x.n + '</span></button>';
+    }).join('') : '<div class="lt-none">ยังไม่มีข้อมูลเวลาเกิดเหตุ</div>';
+
+    // สรุป 4 ห้วงเวลา
+    var Q = [['00.00–05.59', 0], ['06.00–11.59', 6], ['12.00–17.59', 12], ['18.00–23.59', 18]].map(function(q){ var n = 0; for(var j = q[1]; j < q[1] + 6; j++) n += h[j]; return { l: q[0], n: n }; });
+    el('crQuart').innerHTML = Q.map(function(q){ return '<div><span>' + q.l + ' น.</span><b>' + q.n + '</b><small>' + (tot ? Math.round(q.n * 100 / tot) : 0) + '%</small></div>'; }).join('');
+    return { h: h, pk: pk, tot: tot };
+  }
+  // ตารางความร้อน วัน × ชั่วโมง
+  function drawGrid(L){
+    var g = [], d, i; for(d = 0; d < 7; d++){ g.push([]); for(i = 0; i < 24; i++) g[d].push(0); }
+    L.forEach(function(x){ if(x.hour != null) g[x.d.getDay()][x.hour]++; });
+    var mx = Math.max.apply(null, [1].concat(g.map(function(r){ return Math.max.apply(null, r); })));
+    var order = [1, 2, 3, 4, 5, 6, 0], s = '<div class="cr-grid"><span></span>';
+    for(i = 0; i < 24; i++) s += '<span class="hh">' + (i % 3 ? '' : p2(i)) + '</span>';
+    order.forEach(function(d){
+      s += '<span class="dd">' + DOW[d] + '</span>';
+      for(i = 0; i < 24; i++){ var n = g[d][i]; s += '<span class="cc' + (selHour === i ? ' sel' : '') + '" title="' + DOW[d] + ' ' + hrLabel(i) + ' น. : ' + n + ' เหตุ"' + (n ? ' style="background:' + heat(n / mx) + ';opacity:' + (.35 + .65 * n / mx).toFixed(2) + '"' : '') + '>' + (n || '') + '</span>'; }
+    });
+    el('crGrid').innerHTML = s + '</div>';
+  }
+  function hbars(id, list, colorOf){
+    var box = el(id); list = list.filter(function(x){ return x.n; });
+    if(!list.length){ box.innerHTML = '<div class="lt-none">ยังไม่มีข้อมูล</div>'; return; }
+    var mx = list[0].n;
+    box.innerHTML = list.map(function(x){ return '<div class="lt-hb"><span class="l" title="' + esc(x.label) + '">' + esc(x.label) + '</span><span class="t"><i style="width:' + (x.n * 100 / mx) + '%;--c:' + colorOf(x) + '"></i></span><span class="n">' + x.n + '</span></div>'; }).join('');
+  }
+  function countBy(L, key){ var m = {}; L.forEach(function(x){ var k = key(x) || 'ไม่ระบุ'; m[k] = (m[k] || 0) + 1; }); return Object.keys(m).map(function(k){ return { label: k, n: m[k] }; }).sort(function(a, b){ return b.n - a.n; }); }
+
+  // ---------- แผนที่ ----------
+  function fc(L){
+    return { type: 'FeatureCollection', features: L.filter(function(x){ return x.lat != null; }).map(function(x){
+      return { type: 'Feature', geometry: { type: 'Point', coordinates: [x.lng, x.lat] }, properties: { i: ALL.indexOf(x), c: CATS[x.cat].c } };
+    }) };
+  }
+  function setMode(){
+    if(!map || !map.getLayer('cr-pt')) return;
+    map.setLayoutProperty('cr-pt', 'visibility', mode === 'pt' ? 'visible' : 'none');
+    map.setLayoutProperty('cr-heat', 'visibility', mode === 'heat' ? 'visible' : 'none');
+    el('crModePt').classList.toggle('on', mode === 'pt'); el('crModeHeat').classList.toggle('on', mode === 'heat');
+  }
+  function fit(L){
+    if(!map) return; var b = new maplibregl.LngLatBounds(), n = 0;
+    (L || filtered()).forEach(function(x){ if(x.lat != null){ b.extend([x.lng, x.lat]); n++; } });
+    if(!n && geo) geo.features.forEach(function(f){ f.geometry.coordinates[0].forEach(function(p){ b.extend(p); n++; }); });
+    if(n) map.fitBounds(b, { padding: 50, maxZoom: 16, pitch: is3d ? 45 : 0, bearing: is3d ? -10 : 0, duration: 700 });
+  }
+  function drawMap(L){
+    if(!map || !map.getSource('cr')) return;
+    if(popup){ popup.remove(); popup = null; }
+    map.getSource('cr').setData(fc(L));
+    fit(L);
+  }
+  function popHtml(x){
+    return '<b>' + esc(x.type) + '</b><span class="z" style="color:' + CATS[x.cat].c + '">' + esc(CATS[x.cat].name) + '</span><br>' +
+      esc(fdate(x.d)) + (x.hour != null ? ' เวลา ' + p2(x.d.getHours()) + '.' + p2(x.d.getMinutes()) + ' น.' : '') +
+      (x.place ? '<br>' + esc(x.place) : '') + (x.zone ? '<br>' + esc(x.zone) : '') + (x.det ? '<br><small>' + esc(x.det.length > 160 ? x.det.slice(0, 160) + '…' : x.det) + '</small>' : '') +
+      (x.result ? '<br>ผล: ' + esc(x.result.length > 120 ? x.result.slice(0, 120) + '…' : x.result) : '') +
+      '<br><small>ที่มา: ' + (x.src === '191' ? 'รับแจ้งเหตุ 191' + (x.no ? ' #' + esc(x.no) : '') : 'ข้อมูลรถหาย' + (x.no ? ' · คดี ' + esc(x.no) : '')) + '</small>';
+  }
+  function initMap(){
+    if(map || initMap.busy) return; initMap.busy = true;
+    window.__mapLib().then(function(){
+      map = new maplibregl.Map({ container: 'crMap', center: [100.8, 13.6], zoom: 11, pitch: 45, bearing: -10, maxPitch: 70, style: window.__baseStyle() });
+      map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+      map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+      map.on('load', function(){
+        if(geo){
+          map.addSource('cz', { type: 'geojson', data: geo });
+          map.addLayer({ id: 'cz-fill', type: 'fill', source: 'cz', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': .1 } });
+          map.addLayer({ id: 'cz-line', type: 'line', source: 'cz', paint: { 'line-color': ['get', 'color'], 'line-width': 2.5 } });
+        }
+        map.addSource('cr', { type: 'geojson', data: fc([]) });
+        map.addLayer({ id: 'cr-heat', type: 'heatmap', source: 'cr', layout: { visibility: 'none' }, paint: {
+          'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 18, 15, 40], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 1, 15, 2.5], 'heatmap-opacity': .85,
+          'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', .2, 'rgba(59,89,152,.6)', .45, '#f2c94c', .7, '#f59e0b', 1, '#e53935'] } });
+        map.addLayer({ id: 'cr-pt', type: 'circle', source: 'cr', paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 10, 5, 16, 10], 'circle-color': ['get', 'c'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.6, 'circle-opacity': .92 } });
+        map.on('click', 'cr-pt', function(e){
+          var f = e.features && e.features[0]; if(!f) return; var x = ALL[f.properties.i]; if(!x) return;
+          if(popup) popup.remove();
+          popup = new maplibregl.Popup({ offset: 12, maxWidth: '320px' }).setLngLat(f.geometry.coordinates).setHTML(popHtml(x)).addTo(map);
+        });
+        map.on('mouseenter', 'cr-pt', function(){ map.getCanvas().style.cursor = 'pointer'; });
+        map.on('mouseleave', 'cr-pt', function(){ map.getCanvas().style.cursor = ''; });
+        satApply(); setMode(); render();
+      });
+    }, function(){ initMap.busy = false; el('crMap').innerHTML = '<div class="lt-none" style="padding:30px">โหลดแผนที่ไม่ได้ ตรวจสอบอินเทอร์เน็ต</div>'; });
+  }
+
+  // ---------- วาดทั้งหน้า ----------
+  function render(){
+    if(!ALL) return;
+    var L = filtered(), LA = filtered(true), now = new Date();
+    var ck = drawClock(LA); drawGrid(LA);
+    var zc = countBy(L.filter(function(x){ return x.zone; }), function(x){ return x.zone; });
+    var noPt = L.filter(function(x){ return x.lat == null; }).length;
+    var c1 = L.filter(function(x){ return x.cat === 1; }).length, c2 = L.filter(function(x){ return x.cat === 2; }).length;
+    el('crKpi').innerHTML =
+      '<div><span>เหตุทั้งหมด' + (selHour != null ? ' (' + hrLabel(selHour) + ')' : '') + '</span><b>' + L.length + ' <small>เหตุ</small></b><small class="ksub">ปักหมุดได้ ' + (L.length - noPt) + ' เหตุ</small></div>' +
+      '<div class="red"><span>ชีวิต ร่างกาย เพศ</span><b>' + c1 + ' <small>เหตุ</small></b></div>' +
+      '<div><span>ความผิดต่อทรัพย์</span><b>' + c2 + ' <small>เหตุ</small></b></div>' +
+      '<div><span>ช่วงเวลาเสี่ยงสูงสุด</span><b style="font-size:1.25rem">' + (ck.pk >= 0 ? hrLabel(ck.pk) + ' น.' : '-') + '</b><small class="ksub">' + (ck.pk >= 0 ? ck.h[ck.pk] + ' เหตุ' : '') + '</small></div>' +
+      '<div><span>เขตที่เกิดมากสุด</span><b style="font-size:1.25rem">' + esc(zc[0] ? zc[0].label : '-') + '</b><small class="ksub">' + (zc[0] ? zc[0].n + ' เหตุ' : '') + '</small></div>';
+    hbars('crByCat', [1, 2, 3, 4, 5].map(function(c){ return { label: CATS[c].short, n: L.filter(function(x){ return x.cat === c; }).length, c: c }; }), function(x){ return CATS[x.c].c; });
+    hbars('crByType', countBy(L, function(x){ return x.type; }).slice(0, 8), function(){ return '#14b8a6'; });
+    hbars('crByZone', zc, function(x){ return zoneColor(x.label); });
+    el('crHourChip').hidden = selHour == null;
+    if(selHour != null) el('crHourChip').querySelector('b').textContent = hrLabel(selHour) + ' น.';
+    var n191 = ALL.filter(function(x){ return x.src === '191'; }).length, nl = ALL.length - n191;
+    el('crMeta').textContent = 'แสดง ' + L.length + ' เหตุ · ข้อมูลทั้งหมด: รับแจ้ง 191 ' + n191 + ' เหตุ, รถหาย ' + nl + ' คัน' + (noPt ? ' · ไม่มีพิกัด ' + noPt + ' เหตุ (นับในสถิติแต่ไม่ปักหมุด)' : '') + ' · อัปเดต ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+    drawMap(L);
+  }
+  function load(){
+    if(busy) return; busy = true; el('crMeta').textContent = 'กำลังโหลดข้อมูลจากชีทรับแจ้งเหตุ 191 และข้อมูลรถหาย…';
+    var gp = geo ? Promise.resolve(geo) : fetch('zones.geojson?_=' + Date.now()).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
+    gp.then(function(g){
+      geo = g;
+      var jobs = incTabs().map(loadInc); jobs.push(loadLost());
+      return Promise.all(jobs.map(function(p){ return p.then(function(v){ return { ok: true, v: v }; }, function(){ return { ok: false, v: [] }; }); }));
+    }).then(function(res){
+      busy = false;
+      if(!res.some(function(r){ return r.ok; })){ el('crMeta').textContent = 'โหลดข้อมูลจากชีทไม่ได้ — ตรวจสอบอินเทอร์เน็ต หรือสิทธิ์ชีท "ทุกคนที่มีลิงก์ดูได้"'; if(!ALL){ ALL = []; render(); } return; }
+      ALL = [].concat.apply([], res.map(function(r){ return r.v; })).sort(function(a, b){ return b.d - a.d; });
+      var zs = {}, sel = el('crZone'), cur = sel.value; ALL.forEach(function(x){ if(x.zone) zs[x.zone] = 1; });
+      sel.innerHTML = '<option value="">ทุกเขต</option>' + Object.keys(zs).sort(function(a, b){ return a.localeCompare(b, 'th'); }).map(function(z){ return '<option' + (z === cur ? ' selected' : '') + '>' + esc(z) + '</option>'; }).join('');
+      if(map && geo && !map.getSource('cz')) map.once('idle', render);
+      render();
+    });
+  }
+
+  // ---------- ผูกเหตุการณ์ ----------
+  function setup(){
+    el('crCats').innerHTML = [1, 2, 3, 4, 5].map(function(c){ return '<button type="button" class="cr-chip' + (cats[c] ? ' on' : '') + '" data-c="' + c + '" style="--c:' + CATS[c].c + '"><i></i>' + esc(CATS[c].short) + '</button>'; }).join('') +
+      '<span class="cr-sep"></span><button type="button" class="cr-chip on" data-s="191" style="--c:#d4af37"><i></i>รับแจ้ง 191</button><button type="button" class="cr-chip on" data-s="lost" style="--c:#d4af37"><i></i>รถหาย</button>';
+    el('crCats').addEventListener('click', function(e){
+      var b = e.target.closest('.cr-chip'); if(!b) return;
+      if(b.dataset.c){ cats[b.dataset.c] = !cats[b.dataset.c]; b.classList.toggle('on', cats[b.dataset.c]); }
+      else { srcOn[b.dataset.s] = !srcOn[b.dataset.s]; b.classList.toggle('on', srcOn[b.dataset.s]); }
+      render();
+    });
+    ['crPeriod', 'crZone'].forEach(function(id){ el(id).addEventListener('change', render); });
+    function pickHour(h){ selHour = (selHour === h ? null : h); render(); }
+    el('crClock').addEventListener('click', function(e){ var p = e.target.closest('[data-h]'); if(p) pickHour(+p.getAttribute('data-h')); });
+    el('crTop').addEventListener('click', function(e){ var p = e.target.closest('[data-h]'); if(p) pickHour(+p.getAttribute('data-h')); });
+    el('crHourChip').addEventListener('click', function(){ selHour = null; render(); });
+    el('crReload').addEventListener('click', load);
+    el('crFit').addEventListener('click', function(){ fit(); });
+    el('crModePt').addEventListener('click', function(){ mode = 'pt'; setMode(); });
+    el('crModeHeat').addEventListener('click', function(){ mode = 'heat'; setMode(); });
+    satApply = window.__satToggle(el('crSat'), function(){ return map; });
+    el('cr3d').addEventListener('click', function(){ is3d = !is3d; this.textContent = is3d ? 'ซ่อน 3D' : 'แสดง 3D'; if(map) map.easeTo({ pitch: is3d ? 45 : 0, bearing: is3d ? -10 : 0, duration: 600 }); });
+  }
+  setup();
+  var last = 0;
+  window.__crimePage = function(on){
+    if(!on) return; initMap(); if(map) setTimeout(function(){ map.resize(); }, 50);
+    if(Date.now() - last > 120000){ last = Date.now(); load(); }
+  };
+})();

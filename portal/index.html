@@ -540,6 +540,41 @@
   .lt-fact span.ok{color:#86efac} .lt-fact span.err{color:#ff9a9a}
   @media (max-width:560px){ .lt-form label.w2{grid-column:auto} .lt-form fieldset{grid-template-columns:1fr} }
   #ltMap{height:min(60vh,520px); min-height:340px; background:#0a1630}
+  /* ===== วิเคราะห์อาชญากรรม ===== */
+  #crMap{height:min(62vh,560px); min-height:360px; background:#0a1630}
+  .cr-chips{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 10px}
+  .cr-chip{display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 13px; border-radius:999px; border:1px solid var(--line); background:rgba(5,12,28,.5); color:var(--muted); font:inherit; font-size:.86rem; cursor:pointer}
+  .cr-chip i{width:10px; height:10px; border-radius:50%; background:var(--c); opacity:.35}
+  .cr-chip.on{color:var(--text); border-color:var(--c); background:rgba(255,255,255,.05)} .cr-chip.on i{opacity:1}
+  .cr-sep{width:1px; height:22px; background:var(--line); margin:0 4px}
+  .cr-hchip{display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 14px; border-radius:999px; border:1px solid var(--gold); background:rgba(212,175,55,.12); color:var(--gold-light); font:inherit; font-size:.86rem; cursor:pointer; margin-bottom:12px}
+  .cr-clockwrap{display:grid; grid-template-columns:minmax(280px,420px) 1fr; gap:22px; align-items:center}
+  #crClock svg{width:100%; display:block; font-family:'Kanit',sans-serif}
+  #crClock .bg{fill:rgba(255,255,255,.05); stroke:rgba(10,22,48,.9); stroke-width:1; cursor:pointer}
+  #crClock .seg{cursor:pointer} #crClock .seg:hover,#crClock .bg:hover{filter:brightness(1.25)}
+  #crClock text{text-anchor:middle; pointer-events:none}
+  #crClock .v{font-size:12px; font-weight:600; fill:#0a1630}
+  #crClock .hl{font-size:10px; fill:#8b9ab8} #crClock .hl.big{font-size:13px; font-weight:600; fill:#f3dc8a}
+  #crClock .mid{fill:#0a1630; stroke:rgba(212,175,55,.45)}
+  #crClock .tot{font-size:28px; font-weight:600; fill:#f3dc8a} #crClock .sub{font-size:10.5px; fill:#8b9ab8; font-family:'Sarabun',sans-serif}
+  .cr-side h4{font-family:'Kanit',sans-serif; font-weight:500; font-size:.95rem; color:var(--gold-light); margin:0 0 10px}
+  .cr-rk{display:grid; grid-template-columns:28px 1fr 40px; align-items:center; gap:10px; width:100%; text-align:left; padding:9px 12px; margin-bottom:8px; border-radius:12px; border:1px solid var(--line); background:rgba(5,12,28,.45); color:var(--text); font:inherit; cursor:pointer}
+  .cr-rk:hover,.cr-rk.on{border-color:var(--gold)}
+  .cr-rk .no{width:26px; height:26px; border-radius:50%; display:grid; place-items:center; background:rgba(212,175,55,.15); color:var(--gold-light); font-family:'Kanit',sans-serif; font-size:.85rem}
+  .cr-rk .t b{display:block; font-family:'Kanit',sans-serif; font-weight:500; font-size:.95rem}
+  .cr-rk .mix{display:flex; height:6px; border-radius:3px; overflow:hidden; margin-top:5px; background:rgba(255,255,255,.06)}
+  .cr-rk .n{text-align:right; font-family:'Kanit',sans-serif; font-size:1.2rem; color:var(--gold-light)}
+  .cr-quart{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px}
+  .cr-quart div{border:1px solid var(--line); border-radius:12px; padding:8px 10px; text-align:center; background:rgba(5,12,28,.45)}
+  .cr-quart span{display:block; font-size:.74rem; color:var(--muted)} .cr-quart b{font-family:'Kanit',sans-serif; font-size:1.3rem; color:var(--gold-light); font-weight:500} .cr-quart small{display:block; font-size:.74rem; color:var(--muted)}
+  .cr-legend{display:flex; flex-wrap:wrap; gap:14px; font-size:.8rem; color:var(--muted); margin-top:10px}
+  .cr-legend i{display:inline-block; width:12px; height:12px; border-radius:3px; margin-right:5px; vertical-align:-1px}
+  .cr-gridwrap{overflow-x:auto}
+  .cr-grid{display:grid; grid-template-columns:34px repeat(24,minmax(22px,1fr)); gap:3px; min-width:620px; font-size:.72rem}
+  .cr-grid .hh{color:var(--muted); text-align:left} .cr-grid .dd{color:var(--muted); align-self:center}
+  .cr-grid .cc{height:24px; border-radius:4px; background:rgba(255,255,255,.04); display:grid; place-items:center; color:#0a1630; font-weight:600}
+  .cr-grid .cc.sel{outline:1.5px solid #fff}
+  @media (max-width:900px){ .cr-clockwrap{grid-template-columns:1fr} .cr-quart{grid-template-columns:repeat(2,1fr)} }
   .lt-pill{display:inline-block; padding:1px 10px; border-radius:999px; font-size:.8rem; white-space:nowrap}
   .lt-pill.red{background:rgba(229,72,77,.18); color:#ff9a9a; border:1px solid rgba(229,72,77,.45)}
   .lt-pill.green{background:rgba(34,197,94,.15); color:#86efac; border:1px solid rgba(34,197,94,.45)}
@@ -907,14 +942,52 @@
 
    <!-- ===== วิเคราะห์อาชญากรรม ===== -->
    <div id="pgCrime" hidden>
-     <div class="pg-head fade">
-       <h1><span>วิเคราะห์อาชญากรรม</span></h1>
-       <p>ข้อมูลและการวิเคราะห์อาชญากรรมในพื้นที่รับผิดชอบ สภ.บางเสาธง</p>
+     <div class="map-head fade" style="align-items:flex-start; margin-bottom:20px">
+       <div class="pg-head">
+         <h1><span>วิเคราะห์อาชญากรรม</span></h1>
+         <p>แผนที่จุดเกิดเหตุและนาฬิกาอาชญากรรม จากข้อมูลรับแจ้งเหตุ 191 และข้อมูลรถหาย สภ.บางเสาธง</p>
+       </div>
+       <div class="cm-btns"><button type="button" class="btn-out btn-sm" id="crReload">รีเฟรช</button></div>
      </div>
-     <div class="empty fade">
-       <div class="ic"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 16v-4M11 16V8M15 16v-6M19 16V6"/></svg></div>
-       <b>ยังไม่มีข้อมูล</b>
-       <span>หน้านี้พร้อมสำหรับเพิ่มข้อมูลวิเคราะห์อาชญากรรม</span>
+     <div class="lt-filter">
+       <label>ช่วงเวลา<select id="crPeriod">
+         <option value="month">เดือนนี้</option><option value="prev">เดือนที่แล้ว</option><option value="3m">3 เดือนล่าสุด</option><option value="year">ปีนี้</option><option value="all" selected>ทั้งหมด</option>
+       </select></label>
+       <label>เขตตรวจ<select id="crZone"><option value="">ทุกเขต</option></select></label>
+     </div>
+     <div class="cr-chips" id="crCats"></div>
+     <button type="button" class="cr-hchip" id="crHourChip" hidden>เฉพาะช่วง <b></b> ✕</button>
+     <p class="sfmeta" id="crMeta">กำลังโหลดข้อมูล…</p>
+
+     <div class="cm-kpi lt-kpi" id="crKpi"></div>
+
+     <div class="cm-card" style="margin:0 0 20px">
+       <div class="cm-top">
+         <div><b>แผนที่จุดเกิดเหตุ</b><small>สีจุด = กลุ่มคดี · กรอบสี = เขตตรวจ · กดจุดเพื่อดูรายละเอียด</small></div>
+         <div class="cm-btns"><button type="button" class="btn-out btn-sm on" id="crModePt">จุดเกิดเหตุ</button><button type="button" class="btn-out btn-sm" id="crModeHeat">ความหนาแน่น</button><button type="button" class="btn-out btn-sm" id="crFit">ดูทั้งหมด</button><button type="button" class="btn-out btn-sm" id="crSat">ดาวเทียม</button><button type="button" class="btn-out btn-sm" id="cr3d">ซ่อน 3D</button></div>
+       </div>
+       <div id="crMap"></div>
+     </div>
+
+     <div class="lt-grid">
+       <div class="lt-box lt-wide">
+         <h3>นาฬิกาอาชญากรรม 24 ชั่วโมง <small>แท่งยาวและสีแดงเข้ม = เกิดเหตุมาก · กดช่วงเวลาเพื่อกรองแผนที่และสถิติ</small></h3>
+         <div class="cr-clockwrap">
+           <div>
+             <div id="crClock"></div>
+             <div class="cr-legend"><span><i style="background:#f2c94c"></i>กลางวัน 06–18 น.</span><span><i style="background:#3b5998"></i>กลางคืน</span><span><i style="background:linear-gradient(90deg,#d4af37,#e53935)"></i>น้อย → มาก</span></div>
+           </div>
+           <div class="cr-side">
+             <h4>ช่วงเวลาเสี่ยงสูงสุด</h4>
+             <div id="crTop"></div>
+             <div class="cr-quart" id="crQuart"></div>
+           </div>
+         </div>
+       </div>
+       <div class="lt-box lt-wide"><h3>วัน × ช่วงเวลา <small>จำนวนเหตุแยกตามวันในสัปดาห์และชั่วโมง</small></h3><div class="cr-gridwrap" id="crGrid"></div></div>
+       <div class="lt-box"><h3>แยกตามกลุ่มคดี</h3><div id="crByCat"></div></div>
+       <div class="lt-box"><h3>ประเภทเหตุที่พบบ่อย</h3><div id="crByType"></div></div>
+       <div class="lt-box"><h3>แยกตามเขตตรวจ</h3><div id="crByZone"></div></div>
      </div>
    </div>
 
@@ -1189,6 +1262,7 @@
     if(window.__zonePage) window.__zonePage(name === 'zone');
     if(window.__localPage) window.__localPage(name === 'local');
     if(window.__lostPage) window.__lostPage(name === 'lost');
+    if(window.__crimePage) window.__crimePage(name === 'crime');
   }
   var SUM = ['สรุปข้อมูลท้องถิ่น','M9 4h6v3H9ZM9 5H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6a1 1 0 0 0-1-1h-3M9 12h6M9 16h6'];
   $('sumIcon').innerHTML = icon(SUM[1],28);
@@ -2094,6 +2168,7 @@
       }
       return out;
     }
+    if(typeof window !== 'undefined') window.__ltParse = parseTable;
     if(typeof module !== 'undefined') module.exports = { toDate: toDate, toHour: toHour, parseTable: parseTable, inPeriod: inPeriod, count: count, months: months, HRS: HRS, DOW: DOW };
     //<<< pure
     if(typeof document === 'undefined') return;
@@ -2310,5 +2385,6 @@
   })();
 })();
 </script>
+<script src="crime.js?v=1"></script>
 </body>
 </html>
