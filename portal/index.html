@@ -541,6 +541,12 @@
   @media (max-width:560px){ .lt-form label.w2{grid-column:auto} .lt-form fieldset{grid-template-columns:1fr} }
   #ltMap{height:min(60vh,520px); min-height:340px; background:#0a1630}
   /* ===== วิเคราะห์อาชญากรรม ===== */
+  .cr-dd{position:relative}
+  .cr-ddm{position:absolute; right:0; top:calc(100% + 6px); z-index:30; min-width:220px; padding:6px; border-radius:12px; border:1px solid var(--line); background:#0c1a3a; box-shadow:0 12px 30px rgba(0,0,0,.5)}
+  .cr-ddm a{display:flex; justify-content:space-between; gap:12px; padding:9px 12px; border-radius:8px; color:var(--text); text-decoration:none; font-size:.9rem}
+  .cr-ddm a:hover{background:rgba(212,175,55,.12); color:var(--gold-light)}
+  .cr-ddm a small{color:var(--muted)}
+  .cr-ddm .hd{padding:6px 12px 4px; font-size:.75rem; color:var(--muted)}
   #crMap{height:min(62vh,560px); min-height:360px; background:#0a1630}
   .cr-chips{display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:4px 0 10px}
   .cr-chip{display:inline-flex; align-items:center; gap:7px; height:34px; padding:0 13px; border-radius:999px; border:1px solid var(--line); background:rgba(5,12,28,.5); color:var(--muted); font:inherit; font-size:.86rem; cursor:pointer}
@@ -948,10 +954,13 @@
          <p>แผนที่จุดเกิดเหตุและนาฬิกาอาชญากรรม จากข้อมูลรับแจ้งเหตุ 191 และข้อมูลรถหาย สภ.บางเสาธง</p>
        </div>
        <div class="cm-btns"><button type="button" class="btn-out btn-sm" id="crReload">รีเฟรช</button>
-         <a class="btn-out btn-sm" target="_blank" rel="noopener" href="https://docs.google.com/spreadsheets/d/1t2cDw5JzW2Q2GIJ9ipQKsp65fccHpwk0l1V6hUc9v70/edit?gid=0#gid=0">
-           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 9h18M3 15h18M9 3v18"/></svg>
-           เปิดชีท
-         </a>
+         <div class="cr-dd" id="crSheetDd">
+           <button type="button" class="btn-out btn-sm" id="crSheetBtn" aria-haspopup="true" aria-expanded="false">
+             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2ZM3 9h18M3 15h18M9 3v18"/></svg>
+             เปิดชีท ▾
+           </button>
+           <div class="cr-ddm" id="crSheetMenu" hidden></div>
+         </div>
        </div>
      </div>
      <div class="lt-filter">
@@ -2390,6 +2399,6 @@
   })();
 })();
 </script>
-<script src="crime.js?v=2"></script>
+<script src="crime.js?v=3"></script>
 </body>
 </html>

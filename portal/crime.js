@@ -92,6 +92,7 @@
       });
       // แท็บที่เรียกตามชื่อแต่ยังไม่มี gviz จะคืนแท็บแรกมาแทน: เก็บไว้เฉพาะเมื่อเหตุส่วนใหญ่อยู่ในเดือนนั้น
       if(cfg.sheet){ var inM = out.filter(function(x){ return x.d.getFullYear() === cfg.m[0] && x.d.getMonth() === cfg.m[1]; }).length; if(inM < out.length * .5) return []; }
+      cfg.n = out.length;
       return out;
     });
   }
@@ -116,7 +117,7 @@
   }
 
   // ---------- สถานะ ----------
-  var ALL = null, busy = false, selHour = null, cats = { 1: true, 2: true, 3: true, 4: true, 5: false }, srcOn = { '191': true, lost: true };
+  var TABS = incTabs(), ALL = null, busy = false, selHour = null, cats = { 1: true, 2: true, 3: true, 4: true, 5: false }, srcOn = { '191': true, lost: true };
   var map = null, mode = 'pt', is3d = true, satApply = null, popup = null;
 
   function filtered(ignoreHour){
@@ -289,7 +290,7 @@
     var gp = geo ? Promise.resolve(geo) : fetch('zones.geojson?_=' + Date.now()).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; });
     gp.then(function(g){
       geo = g;
-      var jobs = incTabs().map(loadInc); jobs.push(loadLost());
+      TABS = incTabs(); var jobs = TABS.map(loadInc); jobs.push(loadLost());
       return Promise.all(jobs.map(function(p){ return p.then(function(v){ return { ok: true, v: v }; }, function(){ return { ok: false, v: [] }; }); }));
     }).then(function(res){
       busy = false;
@@ -298,8 +299,16 @@
       var zs = {}, sel = el('crZone'), cur = sel.value; ALL.forEach(function(x){ if(x.zone) zs[x.zone] = 1; });
       sel.innerHTML = '<option value="">ทุกเขต</option>' + Object.keys(zs).sort(function(a, b){ return a.localeCompare(b, 'th'); }).map(function(z){ return '<option' + (z === cur ? ' selected' : '') + '>' + esc(z) + '</option>'; }).join('');
       if(map && geo && !map.getSource('cz')) map.once('idle', render);
-      render();
+      sheetMenu(); render();
     });
+  }
+  // เมนูเปิดชีทรายเดือน: แท็บที่มี gid เปิดตรงแท็บ, แท็บที่หาตามชื่อเปิดชีทแล้วเลือกแท็บเอง
+  function sheetMenu(){
+    var base = 'https://docs.google.com/spreadsheets/d/' + INC_ID + '/edit';
+    var list = TABS.filter(function(t){ return t.gid != null || t.n; }).slice().reverse();
+    el('crSheetMenu').innerHTML = '<div class="hd">ชีทรับแจ้งเหตุ 191 รายเดือน</div>' + list.map(function(t){
+      return '<a target="_blank" rel="noopener" href="' + base + (t.gid != null ? '?gid=' + t.gid + '#gid=' + t.gid : '') + '"><span>' + esc(t.label) + '</span><small>' + (t.n != null ? t.n + ' เหตุ' : '') + (t.gid == null ? ' · เลือกแท็บในชีท' : '') + '</small></a>';
+    }).join('') + '<a target="_blank" rel="noopener" href="' + base + '"><span>เปิดทั้งไฟล์</span><small>↗</small></a>';
   }
 
   // ---------- ผูกเหตุการณ์ ----------
@@ -318,6 +327,12 @@
     el('crTop').addEventListener('click', function(e){ var p = e.target.closest('[data-h]'); if(p) pickHour(+p.getAttribute('data-h')); });
     el('crHourChip').addEventListener('click', function(){ selHour = null; render(); });
     el('crReload').addEventListener('click', load);
+    sheetMenu();
+    function menu(on){ el('crSheetMenu').hidden = !on; el('crSheetBtn').setAttribute('aria-expanded', on); }
+    el('crSheetBtn').addEventListener('click', function(e){ e.stopPropagation(); menu(el('crSheetMenu').hidden); });
+    el('crSheetMenu').addEventListener('click', function(e){ if(e.target.closest('a')) menu(false); });
+    document.addEventListener('click', function(e){ if(!e.target.closest('#crSheetDd')) menu(false); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape') menu(false); });
     el('crFit').addEventListener('click', function(){ fit(); });
     el('crModePt').addEventListener('click', function(){ mode = 'pt'; setMode(); });
     el('crModeHeat').addEventListener('click', function(){ mode = 'heat'; setMode(); });
