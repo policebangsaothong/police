@@ -232,6 +232,33 @@
       (x.result ? '<br>ผล: ' + esc(x.result.length > 120 ? x.result.slice(0, 120) + '…' : x.result) : '') +
       '<br><small>ที่มา: ' + (x.src === '191' ? 'รับแจ้งเหตุ 191' + (x.no ? ' #' + esc(x.no) : '') : 'ข้อมูลรถหาย' + (x.no ? ' · คดี ' + esc(x.no) : '')) + '</small>';
   }
+  // กรอบเขตตรวจ + ป้ายชื่อเขต (เรียกได้ทั้งตอนแผนที่พร้อมและตอนโหลด zones.geojson เสร็จ)
+  var zoneMarks = [], zonesOn = true;
+  function ctr(g){ var a = 1e9, b = -1e9, c = 1e9, d = -1e9; g.coordinates[0].forEach(function(p){ a = Math.min(a, p[0]); b = Math.max(b, p[0]); c = Math.min(c, p[1]); d = Math.max(d, p[1]); }); return [(a + b) / 2, (c + d) / 2]; }
+  function addZones(){
+    if(!map || !geo || map.getSource('cz')) return;
+    if(!map.isStyleLoaded()){ map.once('idle', addZones); return; }
+    var before = map.getLayer('cr-heat') ? 'cr-heat' : undefined;
+    map.addSource('cz', { type: 'geojson', data: geo });
+    map.addLayer({ id: 'cz-fill', type: 'fill', source: 'cz', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': .14 } }, before);
+    map.addLayer({ id: 'cz-line', type: 'line', source: 'cz', paint: { 'line-color': ['get', 'color'], 'line-width': 3 } }, before);
+    geo.features.forEach(function(f){
+      var d = document.createElement('div'); d.innerHTML = '<div class="zn-lab" style="cursor:default"></div>'; d.firstChild.style.setProperty('--c', f.properties.color); d.firstChild.textContent = f.properties.name; d.style.zIndex = 0;
+      zoneMarks.push(new maplibregl.Marker({ element: d, anchor: 'center' }).setLngLat(ctr(f.geometry)).addTo(map));
+    });
+    showZones(); hiZone();
+  }
+  function showZones(){
+    if(!map || !map.getLayer('cz-fill')) return; var v = zonesOn ? 'visible' : 'none';
+    map.setLayoutProperty('cz-fill', 'visibility', v); map.setLayoutProperty('cz-line', 'visibility', v);
+    zoneMarks.forEach(function(m){ m.getElement().style.display = zonesOn ? '' : 'none'; });
+    el('crZones').classList.toggle('on', zonesOn);
+  }
+  function hiZone(){ // เน้นเขตที่เลือกในตัวกรอง
+    if(!map || !map.getLayer('cz-fill')) return; var z = el('crZone').value;
+    map.setPaintProperty('cz-fill', 'fill-opacity', z ? ['case', ['==', ['get', 'name'], z], .3, .04] : .14);
+    map.setPaintProperty('cz-line', 'line-width', z ? ['case', ['==', ['get', 'name'], z], 4, 1.5] : 3);
+  }
   function initMap(){
     if(map || initMap.busy) return; initMap.busy = true;
     window.__mapLib().then(function(){
@@ -239,11 +266,6 @@
       map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
       map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
       map.on('load', function(){
-        if(geo){
-          map.addSource('cz', { type: 'geojson', data: geo });
-          map.addLayer({ id: 'cz-fill', type: 'fill', source: 'cz', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': .1 } });
-          map.addLayer({ id: 'cz-line', type: 'line', source: 'cz', paint: { 'line-color': ['get', 'color'], 'line-width': 2.5 } });
-        }
         map.addSource('cr', { type: 'geojson', data: fc([]) });
         map.addLayer({ id: 'cr-heat', type: 'heatmap', source: 'cr', layout: { visibility: 'none' }, paint: {
           'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 10, 18, 15, 40], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 10, 1, 15, 2.5], 'heatmap-opacity': .85,
@@ -257,7 +279,7 @@
         });
         map.on('mouseenter', 'cr-pt', function(){ map.getCanvas().style.cursor = 'pointer'; });
         map.on('mouseleave', 'cr-pt', function(){ map.getCanvas().style.cursor = ''; });
-        satApply(); setMode(); render();
+        addZones(); satApply(); setMode(); render();
       });
     }, function(){ initMap.busy = false; el('crMap').innerHTML = '<div class="lt-none" style="padding:30px">โหลดแผนที่ไม่ได้ ตรวจสอบอินเทอร์เน็ต</div>'; });
   }
@@ -283,7 +305,7 @@
     if(selHour != null) el('crHourChip').querySelector('b').textContent = hrLabel(selHour) + ' น.';
     var n191 = ALL.filter(function(x){ return x.src === '191'; }).length, nl = ALL.length - n191;
     el('crMeta').textContent = 'แสดง ' + L.length + ' เหตุ · ข้อมูลทั้งหมด: รับแจ้ง 191 ' + n191 + ' เหตุ, รถหาย ' + nl + ' คัน' + (noPt ? ' · ไม่มีพิกัด ' + noPt + ' เหตุ (นับในสถิติแต่ไม่ปักหมุด)' : '') + ' · อัปเดต ' + now.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
-    drawMap(L);
+    hiZone(); drawMap(L);
   }
   function load(){
     if(busy) return; busy = true; el('crMeta').textContent = 'กำลังโหลดข้อมูลจากชีทรับแจ้งเหตุ 191 และข้อมูลรถหาย…';
@@ -298,7 +320,7 @@
       ALL = [].concat.apply([], res.map(function(r){ return r.v; })).sort(function(a, b){ return b.d - a.d; });
       var zs = {}, sel = el('crZone'), cur = sel.value; ALL.forEach(function(x){ if(x.zone) zs[x.zone] = 1; });
       sel.innerHTML = '<option value="">ทุกเขต</option>' + Object.keys(zs).sort(function(a, b){ return a.localeCompare(b, 'th'); }).map(function(z){ return '<option' + (z === cur ? ' selected' : '') + '>' + esc(z) + '</option>'; }).join('');
-      if(map && geo && !map.getSource('cz')) map.once('idle', render);
+      addZones();
       sheetMenu(); render();
     });
   }
@@ -333,6 +355,7 @@
     el('crSheetMenu').addEventListener('click', function(e){ if(e.target.closest('a')) menu(false); });
     document.addEventListener('click', function(e){ if(!e.target.closest('#crSheetDd')) menu(false); });
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape') menu(false); });
+    el('crZones').addEventListener('click', function(){ zonesOn = !zonesOn; showZones(); });
     el('crFit').addEventListener('click', function(){ fit(); });
     el('crModePt').addEventListener('click', function(){ mode = 'pt'; setMode(); });
     el('crModeHeat').addEventListener('click', function(){ mode = 'heat'; setMode(); });
