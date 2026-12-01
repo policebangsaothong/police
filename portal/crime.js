@@ -7,14 +7,17 @@
   'use strict';
   var MON = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
   var DOW = ['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'];
+  // กลุ่มคดี 5 กลุ่มตามแบบรายงานสถิติคดีอาญา (+ กลุ่ม 6 = เหตุอื่นที่ไม่อยู่ใน 5 กลุ่ม)
   var CATS = [
     null,
-    { name: 'กลุ่มที่ 1 ชีวิต ร่างกาย และเพศ', short: 'ชีวิต ร่างกาย เพศ', c: '#e4572e' },
-    { name: 'กลุ่มที่ 2 ความผิดเกี่ยวกับทรัพย์', short: 'ความผิดต่อทรัพย์', c: '#e3a008' },
-    { name: 'กลุ่มที่ 3 คดีความผิดพิเศษ', short: 'คดีพิเศษ', c: '#22a55a' },
-    { name: 'กลุ่มที่ 4 รัฐเป็นผู้เสียหาย', short: 'รัฐเป็นผู้เสียหาย', c: '#3b82f6' },
-    { name: 'กลุ่มที่ 5 เหตุอื่น ๆ', short: 'เหตุอื่น ๆ', c: '#a855f7' }
+    { name: 'กลุ่มที่ 1 คดีอุกฉกรรจ์และสะเทือนขวัญ', short: 'อุกฉกรรจ์/สะเทือนขวัญ', c: '#e5484d' },
+    { name: 'กลุ่มที่ 2 คดีความผิดเกี่ยวกับชีวิต ร่างกายและเพศ', short: 'ชีวิต ร่างกาย เพศ', c: '#f97316' },
+    { name: 'กลุ่มที่ 3 คดีความผิดเกี่ยวกับทรัพย์', short: 'ความผิดเกี่ยวกับทรัพย์', c: '#e3a008' },
+    { name: 'กลุ่มที่ 4 ประเภทคดีที่น่าสนใจ', short: 'คดีที่น่าสนใจ', c: '#14b8a6' },
+    { name: 'กลุ่มที่ 5 คดีประเภทที่รัฐเป็นผู้เสียหาย', short: 'รัฐเป็นผู้เสียหาย', c: '#3b82f6' },
+    { name: 'เหตุอื่น ๆ (ไม่อยู่ใน 5 กลุ่มคดี)', short: 'เหตุอื่น ๆ', c: '#a855f7' }
   ];
+  var CAT_IDS = [1, 2, 3, 4, 5, 6];
   var INC_ID = '1t2cDw5JzW2Q2GIJ9ipQKsp65fccHpwk0l1V6hUc9v70';
   var LOST_SID = '1961H33DBY2Q1iLwByXm0ZB70-s-3jYyZWHzFeELZ4Wg', LOST_GID = 3001;
 
@@ -42,13 +45,48 @@
   }
   function hms(t){ var m = String(t || '').match(/(\d{1,2})[:.](\d{2})/); return m && +m[1] < 24 ? [+m[1], +m[2]] : null; }
   function maskPhone(t){ return String(t || '').replace(/(?:\+?66|0)\d(?:[\s-]?\d){7,9}/g, '(ปิดเบอร์)').replace(/\b\d{9,10}\b/g, '(ปิดเบอร์)').replace(/\?{2,}/g, ' ').replace(/[ \t]+/g, ' ').trim(); }
-  function cat191(t){ // กลุ่มคดี 1–5 จากประเภทเหตุ (ตรงกับแดชบอร์ด 191)
-    if(/ฆ่าตัวตาย/.test(t)) return 5;
-    if(/ชีวิต\s*ร่างกาย|ทำร้าย|ทะเลาะ|วิวาท|ฆ่า|ยิง|แทง|ข่มขู่|ชกต่อย|ข่มขืน|อนาจาร|ล่วงละเมิด|กระทำชำเรา|ทางเพศ|ลักพาตัว|หน่วงเหนี่ยว/.test(t)) return 1;
-    if(/ยาเสพติด|ยาบ้า|ไอซ์|กัญชา|กระท่อม|เสพ|อาวุธปืน|พกพาอาวุธ|วัตถุระเบิด|พนัน|ค้าประเวณี|ต่างด้าว|เข้าเมือง/.test(t)) return 4;
-    if(/บุหรี่เถื่อน|ลิขสิทธิ์|ป่าไม้|คอมพิวเตอร์|ออนไลน์|คอลเซ็นเตอร์|ฉ้อโกงประชาชน|ศุลกากร|ของเถื่อน|สิ่งผิดก[ฎฏ]หมาย|ผิดก[ฎฏ]หมาย|สิ่งแวดล้อม/.test(t)) return 3;
-    if(/ลักทรัพย์|วิ่งราว|ชิงทรัพย์|ปล้น|หาย|ขโมย|งัด|ฉ้อโกง|รับของโจร|เสียทรัพย์|บุกรุก|ยักยอก/.test(t)) return 2;
-    return 5;
+  // จัดประเภทเหตุ -> [กลุ่ม, หัวข้อตามแบบรายงาน] ตรวจตามลำดับ ข้อแรกที่ตรงจะถูกใช้
+  var RULES = [
+    [/ฆ่าตัวตาย/, 6, 'เหตุอื่น ๆ'],
+    [/พยายามฆ่า/, 2, '2.3 พยายามฆ่า'],
+    [/ไม่เจตนา/, 2, '2.1 ฆ่าผู้อื่นโดยไม่เจตนา'],
+    [/ประมาท.*(ตาย|เสียชีวิต)/, 2, '2.2 กระทำประมาทเป็นเหตุให้ผู้อื่นถึงแก่ความตาย'],
+    [/ฆ่า/, 1, '1.1 ฆ่าผู้อื่นโดยเจตนา'],
+    [/ปล้น/, 1, '1.2 ปล้นทรัพย์'],
+    [/ชิงทรัพย์|ชิงรถ/, 1, '1.3 ชิงทรัพย์'],
+    [/วางเพลิง/, 1, '1.4 วางเพลิง'],
+    [/ค่าไถ่/, 1, '1.5 ลักพาตัวเรียกค่าไถ่'],
+    [/ข่มขืน|กระทำชำเรา|อนาจาร|ล่วงละเมิดทางเพศ|ทางเพศ/, 2, '2.5 ข่มขืนกระทำชำเรา / ความผิดทางเพศ'],
+    [/ทำร้าย|ชกต่อย|แทง|ชีวิต\s*ร่างกาย|ข่มขู่|กักขัง|หน่วงเหนี่ยว|ลักพาตัว/, 2, '2.4 ทำร้ายร่างกาย'],
+    [/คอมพิวเตอร์|ออนไลน์|คอลเซ็นเตอร์|แก๊งคอล/, 4, '4.1 อาชญากรรมทางเทคโนโลยี'],
+    [/บัตร(เอทีเอ็ม|ATM|เครดิต|อิเล็ก)/i, 4, '4.2 ความผิดเกี่ยวกับบัตรอิเล็กทรอนิกส์'],
+    [/ฉ้อโกงทรัพย์/, 4, '4.3 ฉ้อโกงทรัพย์'],
+    [/ยักยอก/, 4, '4.4 ยักยอกทรัพย์'],
+    [/เสียทรัพย์/, 4, '4.5 ทำให้เสียทรัพย์'],
+    [/รถจักรยานยนต์.*หาย|จยย.*หาย|โจรกรรม.*จักรยานยนต์/, 3, '3.1.2 โจรกรรมรถจักรยานยนต์'],
+    [/รถยนต์.*หาย|โจรกรรม.*รถยนต์|รถเก๋ง.*หาย|รถกระบะ.*หาย/, 3, '3.1.3 โจรกรรมรถยนต์'],
+    [/วิ่งราว/, 3, '3.2 วิ่งราวทรัพย์'],
+    [/รีดเอาทรัพย์/, 3, '3.3 รีดเอาทรัพย์'],
+    [/กรรโช[คก]/, 3, '3.4 กรรโชกทรัพย์'],
+    [/รับของโจร/, 3, '3.5 รับของโจร'],
+    [/ฉ้อโกง/, 3, '3.6 ฉ้อโกง'],
+    [/ลักทรัพย์|ขโมย|งัด|(รถ|ทรัพย์|ของ|กระเป๋า|โทรศัพท์|มือถือ|จักรยาน|เงิน).{0,12}หาย/, 3, '3.1.1 ลักทรัพย์ทั่วไป'],
+    [/อาวุธ|ยิงปืน|ปืน|ระเบิด/, 5, '5.1 คดีอาวุธและวัตถุระเบิด'],
+    [/พนัน|หวย|สลากกินรวบ|บอลออนไลน์/, 5, '5.2 การพนัน'],
+    [/ลามก/, 5, '5.3 วัตถุ สิ่งพิมพ์ลามกอนาจาร'],
+    [/ต่างด้าว|เข้าเมือง/, 5, '5.4 พ.ร.บ.คนเข้าเมือง'],
+    [/ค้าประเวณี/, 5, '5.5 การค้าประเวณี'],
+    [/สถานบริการ/, 5, '5.6 สถานบริการ'],
+    [/จำหน่ายสุรา|ขายสุรา|เครื่องดื่มแอลกอฮอล์/, 5, '5.7 ควบคุมเครื่องดื่มแอลกอฮอล์'],
+    [/ค้ามนุษย์/, 5, '5.8 การค้ามนุษย์'],
+    [/ฟอกเงิน/, 5, '5.9 ฟอกเงิน'],
+    [/ยาเสพติด|ยาบ้า|ไอซ์|กัญชา|กระท่อม|เสพ/, 5, 'คดีเกี่ยวกับยาเสพติด'],
+    [/คุ้มครองเด็ก|ลิขสิทธิ์|สิทธิบัตร|เครื่องหมายการค้า|ป่าไม้|ป่าสงวน|อุทยาน|สัตว์ป่า|สิ่งแวดล้อม|เลื่อยโซ่|ขุดดิน|ถมดิน|ศุลกากร|ดอกเบี้ย|บุหรี่เถื่อน|ของเถื่อน/, 5, 'ความผิดเฉพาะทาง']
+  ];
+  function classify(t){
+    t = String(t || '');
+    for(var i = 0; i < RULES.length; i++) if(RULES[i][0].test(t)) return { cat: RULES[i][1], sub: RULES[i][2] };
+    return { cat: 6, sub: 'เหตุอื่น ๆ' };
   }
   // จุดอยู่ในเขตตรวจใด (zones.geojson พิกัด [lng,lat])
   var geo = null;
@@ -87,7 +125,8 @@
         var lat = parseFloat(g(r, cLat)), lng = parseFloat(g(r, cLng)), ok = isFinite(lat) && isFinite(lng) && lat > 5 && lat < 21 && lng > 97 && lng < 106;
         var type = g(r, C.type) || 'ไม่ระบุประเภท', unit = maskPhone(g(r, C.unit)), zone = ok ? zoneOf(lat, lng) : '';
         if(!zone){ var z = (unit.match(/(?:เขต|เสาธง)\s*(12[1-3])/) || [])[1]; if(z) zone = 'เขต ' + z; }
-        out.push({ src: '191', no: no, d: d, hour: tm ? tm[0] : null, cat: cat191(type), type: type, place: maskPhone(g(r, C.place)), det: maskPhone(g(r, C.det)),
+        var k = classify(type);
+        out.push({ src: '191', no: no, d: d, hour: tm ? tm[0] : null, cat: k.cat, sub: k.sub, type: type, place: maskPhone(g(r, C.place)), det: maskPhone(g(r, C.det)),
           result: maskPhone(g(r, C.close)), zone: zone, lat: ok ? lat : null, lng: ok ? lng : null });
       });
       // แท็บที่เรียกตามชื่อแต่ยังไม่มี gviz จะคืนแท็บแรกมาแทน: เก็บไว้เฉพาะเมื่อเหตุส่วนใหญ่อยู่ในเดือนนั้น
@@ -110,14 +149,14 @@
       var P = window.__ltParse; if(!P) return [];
       return P(t).filter(function(x){ return x.d; }).map(function(x){
         var d = new Date(+x.d), tm = hms(x.timeTxt); if(tm) d.setHours(tm[0], tm[1]);
-        return { src: 'lost', no: x.cno, d: d, hour: x.hour, cat: 2, type: 'รถจักรยานยนต์หาย', place: x.place, det: [x.brand, x.model, x.color && 'สี' + x.color, x.plate].filter(Boolean).join(' '),
+        return { src: 'lost', no: x.cno, d: d, hour: x.hour, cat: 3, sub: '3.1.2 โจรกรรมรถจักรยานยนต์', type: 'รถจักรยานยนต์หาย', place: x.place, det: [x.brand, x.model, x.color && 'สี' + x.color, x.plate].filter(Boolean).join(' '),
           result: x.back ? 'ได้รถคืนแล้ว' : 'ยังไม่ได้คืน', zone: x.zone || zoneOf(x.lat, x.lng), lat: x.lat, lng: x.lng };
       });
     });
   }
 
   // ---------- สถานะ ----------
-  var TABS = incTabs(), ALL = null, busy = false, selHour = null, cats = { 1: true, 2: true, 3: true, 4: true, 5: false }, srcOn = { '191': true, lost: true };
+  var TABS = incTabs(), ALL = null, busy = false, selHour = null, cats = { 1: true, 2: true, 3: true, 4: true, 5: true, 6: false }, srcOn = { '191': true, lost: true };
   var map = null, mode = 'pt', is3d = true, satApply = null, popup = null;
 
   function iso(d){ return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
@@ -185,7 +224,7 @@
     var rank = h.map(function(n, i){ return { h: i, n: n }; }).filter(function(x){ return x.n; }).sort(function(a, b){ return b.n - a.n || a.h - b.h; }).slice(0, 5);
     el('crTop').innerHTML = rank.length ? rank.map(function(x, k){
       var by = {}; L.forEach(function(r){ if(r.hour === x.h) by[r.cat] = (by[r.cat] || 0) + 1; });
-      var bar = [1, 2, 3, 4, 5].filter(function(c){ return by[c]; }).map(function(c){ return '<i style="flex:' + by[c] + ';background:' + CATS[c].c + '" title="' + esc(CATS[c].short) + ' ' + by[c] + '"></i>'; }).join('');
+      var bar = CAT_IDS.filter(function(c){ return by[c]; }).map(function(c){ return '<i style="flex:' + by[c] + ';background:' + CATS[c].c + '" title="' + esc(CATS[c].short) + ' ' + by[c] + '"></i>'; }).join('');
       return '<button type="button" class="cr-rk' + (selHour === x.h ? ' on' : '') + '" data-h="' + x.h + '"><span class="no">' + (k + 1) + '</span><span class="t"><b>' + hrLabel(x.h) + ' น.</b><span class="mix">' + bar + '</span></span><span class="n">' + x.n + '</span></button>';
     }).join('') : '<div class="lt-none">ยังไม่มีข้อมูลเวลาเกิดเหตุ</div>';
 
@@ -210,7 +249,7 @@
   function hbars(id, list, colorOf){
     var box = el(id); list = list.filter(function(x){ return x.n; });
     if(!list.length){ box.innerHTML = '<div class="lt-none">ยังไม่มีข้อมูล</div>'; return; }
-    var mx = list[0].n;
+    var mx = Math.max.apply(null, list.map(function(x){ return x.n; }));
     box.innerHTML = list.map(function(x){ return '<div class="lt-hb"><span class="l" title="' + esc(x.label) + '">' + esc(x.label) + '</span><span class="t"><i style="width:' + (x.n * 100 / mx) + '%;--c:' + colorOf(x) + '"></i></span><span class="n">' + x.n + '</span></div>'; }).join('');
   }
   function countBy(L, key){ var m = {}; L.forEach(function(x){ var k = key(x) || 'ไม่ระบุ'; m[k] = (m[k] || 0) + 1; }); return Object.keys(m).map(function(k){ return { label: k, n: m[k] }; }).sort(function(a, b){ return b.n - a.n; }); }
@@ -240,7 +279,7 @@
     fit(L);
   }
   function popHtml(x){
-    return '<b>' + esc(x.type) + '</b><span class="z" style="color:' + CATS[x.cat].c + '">' + esc(CATS[x.cat].name) + '</span><br>' +
+    return '<b>' + esc(x.type) + '</b><span class="z" style="color:' + CATS[x.cat].c + '">' + esc(CATS[x.cat].name) + '</span>' + (x.cat !== 6 && x.sub ? '<br><span class="z">' + esc(x.sub) + '</span>' : '') + '<br>' +
       esc(fdate(x.d)) + (x.hour != null ? ' เวลา ' + p2(x.d.getHours()) + '.' + p2(x.d.getMinutes()) + ' น.' : '') +
       (x.place ? '<br>' + esc(x.place) : '') + (x.zone ? '<br>' + esc(x.zone) : '') + (x.det ? '<br><small>' + esc(x.det.length > 160 ? x.det.slice(0, 160) + '…' : x.det) + '</small>' : '') +
       (x.result ? '<br>ผล: ' + esc(x.result.length > 120 ? x.result.slice(0, 120) + '…' : x.result) : '') +
@@ -305,15 +344,19 @@
     var ck = drawClock(LA); drawGrid(LA);
     var zc = countBy(L.filter(function(x){ return x.zone; }), function(x){ return x.zone; });
     var noPt = L.filter(function(x){ return x.lat == null; }).length;
-    var c1 = L.filter(function(x){ return x.cat === 1; }).length, c2 = L.filter(function(x){ return x.cat === 2; }).length;
+    function nc(c){ return L.filter(function(x){ return x.cat === c; }).length; }
     el('crKpi').innerHTML =
       '<div><span>เหตุทั้งหมด' + (selHour != null ? ' (' + hrLabel(selHour) + ')' : '') + '</span><b>' + L.length + ' <small>เหตุ</small></b><small class="ksub">ปักหมุดได้ ' + (L.length - noPt) + ' เหตุ</small></div>' +
-      '<div class="red"><span>ชีวิต ร่างกาย เพศ</span><b>' + c1 + ' <small>เหตุ</small></b></div>' +
-      '<div><span>ความผิดต่อทรัพย์</span><b>' + c2 + ' <small>เหตุ</small></b></div>' +
+      '<div class="red"><span>อุกฉกรรจ์/สะเทือนขวัญ</span><b>' + nc(1) + ' <small>เหตุ</small></b></div>' +
+      '<div><span>ชีวิต ร่างกาย เพศ</span><b>' + nc(2) + ' <small>เหตุ</small></b></div>' +
+      '<div><span>ความผิดเกี่ยวกับทรัพย์</span><b>' + nc(3) + ' <small>เหตุ</small></b></div>' +
       '<div><span>ช่วงเวลาเสี่ยงสูงสุด</span><b style="font-size:1.25rem">' + (ck.pk >= 0 ? hrLabel(ck.pk) + ' น.' : '-') + '</b><small class="ksub">' + (ck.pk >= 0 ? ck.h[ck.pk] + ' เหตุ' : '') + '</small></div>' +
       '<div><span>เขตที่เกิดมากสุด</span><b style="font-size:1.25rem">' + esc(zc[0] ? zc[0].label : '-') + '</b><small class="ksub">' + (zc[0] ? zc[0].n + ' เหตุ' : '') + '</small></div>';
-    hbars('crByCat', [1, 2, 3, 4, 5].map(function(c){ return { label: CATS[c].short, n: L.filter(function(x){ return x.cat === c; }).length, c: c }; }), function(x){ return CATS[x.c].c; });
-    hbars('crByType', countBy(L, function(x){ return x.type; }).slice(0, 8), function(){ return '#14b8a6'; });
+    hbars('crByCat', CAT_IDS.map(function(c){ return { label: CATS[c].short, n: L.filter(function(x){ return x.cat === c; }).length, c: c }; }), function(x){ return CATS[x.c].c; });
+    hbars('crByType', countBy(L, function(x){ return x.type; }).slice(0, 8), function(){ return '#94a3b8'; });
+    var subs = countBy(L, function(x){ return x.sub; }), subCat = {}; L.forEach(function(x){ subCat[x.sub] = x.cat; });
+    subs.sort(function(a, b){ return a.label.localeCompare(b.label, 'th', { numeric: true }); });
+    hbars('crBySub', subs, function(x){ return CATS[subCat[x.label]] ? CATS[subCat[x.label]].c : '#d4af37'; });
     hbars('crByZone', zc, function(x){ return zoneColor(x.label); });
     el('crHourChip').hidden = selHour == null;
     if(selHour != null) el('crHourChip').querySelector('b').textContent = hrLabel(selHour) + ' น.';
@@ -349,7 +392,7 @@
 
   // ---------- ผูกเหตุการณ์ ----------
   function setup(){
-    el('crCats').innerHTML = [1, 2, 3, 4, 5].map(function(c){ return '<button type="button" class="cr-chip' + (cats[c] ? ' on' : '') + '" data-c="' + c + '" style="--c:' + CATS[c].c + '"><i></i>' + esc(CATS[c].short) + '</button>'; }).join('') +
+    el('crCats').innerHTML = CAT_IDS.map(function(c){ return '<button type="button" class="cr-chip' + (cats[c] ? ' on' : '') + '" data-c="' + c + '" style="--c:' + CATS[c].c + '"><i></i>' + esc(CATS[c].short) + '</button>'; }).join('') +
       '<span class="cr-sep"></span><button type="button" class="cr-chip on" data-s="191" style="--c:#d4af37"><i></i>รับแจ้ง 191</button><button type="button" class="cr-chip on" data-s="lost" style="--c:#d4af37"><i></i>รถหาย</button>';
     el('crCats').addEventListener('click', function(e){
       var b = e.target.closest('.cr-chip'); if(!b) return;
