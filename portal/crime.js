@@ -120,12 +120,26 @@
   var TABS = incTabs(), ALL = null, busy = false, selHour = null, cats = { 1: true, 2: true, 3: true, 4: true, 5: false }, srcOn = { '191': true, lost: true };
   var map = null, mode = 'pt', is3d = true, satApply = null, popup = null;
 
+  function iso(d){ return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); }
+  function ymd(v){ var m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; }
+  // ช่วงเวลาสำเร็จรูป -> วันที่เริ่ม/สิ้นสุด (null = ไม่จำกัด)
+  function presetRange(p){
+    var now = new Date(), y = now.getFullYear(), m = now.getMonth(), today = new Date(y, m, now.getDate());
+    if(p === 'month') return [new Date(y, m, 1), today];
+    if(p === 'prev') return [new Date(y, m - 1, 1), new Date(y, m, 0)];
+    if(p === '3m') return [new Date(y, m - 2, 1), today];
+    if(p === 'year') return [new Date(y, 0, 1), today];
+    return [null, null];
+  }
+  function syncDates(){
+    var r = presetRange(el('crPeriod').value);
+    if(el('crPeriod').value === 'all' && ALL && ALL.length){ r = [ALL[ALL.length - 1].d, ALL[0].d]; }
+    if(el('crPeriod').value !== 'custom'){ el('crFrom').value = r[0] ? iso(r[0]) : ''; el('crTo').value = r[1] ? iso(r[1]) : ''; }
+  }
   function filtered(ignoreHour){
-    var p = el('crPeriod').value, z = el('crZone').value, now = new Date(), a = null, b = null;
-    if(p === 'month'){ a = new Date(now.getFullYear(), now.getMonth(), 1); }
-    else if(p === 'prev'){ a = new Date(now.getFullYear(), now.getMonth() - 1, 1); b = new Date(now.getFullYear(), now.getMonth(), 1); }
-    else if(p === '3m'){ a = new Date(now.getFullYear(), now.getMonth() - 2, 1); }
-    else if(p === 'year'){ a = new Date(now.getFullYear(), 0, 1); }
+    var z = el('crZone').value, a = ymd(el('crFrom').value), b = ymd(el('crTo').value);
+    if(el('crPeriod').value === 'all'){ a = null; b = null; }
+    if(b) b = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1);   // รวมทั้งวันสุดท้าย
     return (ALL || []).filter(function(x){
       if(!srcOn[x.src] || !cats[x.cat]) return false;
       if(a && x.d < a) return false; if(b && x.d >= b) return false;
@@ -320,7 +334,7 @@
       ALL = [].concat.apply([], res.map(function(r){ return r.v; })).sort(function(a, b){ return b.d - a.d; });
       var zs = {}, sel = el('crZone'), cur = sel.value; ALL.forEach(function(x){ if(x.zone) zs[x.zone] = 1; });
       sel.innerHTML = '<option value="">ทุกเขต</option>' + Object.keys(zs).sort(function(a, b){ return a.localeCompare(b, 'th'); }).map(function(z){ return '<option' + (z === cur ? ' selected' : '') + '>' + esc(z) + '</option>'; }).join('');
-      addZones();
+      addZones(); syncDates();
       sheetMenu(); render();
     });
   }
@@ -343,7 +357,13 @@
       else { srcOn[b.dataset.s] = !srcOn[b.dataset.s]; b.classList.toggle('on', srcOn[b.dataset.s]); }
       render();
     });
-    ['crPeriod', 'crZone'].forEach(function(id){ el(id).addEventListener('change', render); });
+    el('crPeriod').addEventListener('change', function(){ syncDates(); render(); });
+    el('crZone').addEventListener('change', render);
+    ['crFrom', 'crTo'].forEach(function(id){ el(id).addEventListener('change', function(){
+      var a = el('crFrom').value, b = el('crTo').value;
+      if(a && b && a > b){ if(id === 'crFrom') el('crTo').value = a; else el('crFrom').value = b; }   // กันช่วงกลับด้าน
+      el('crPeriod').value = 'custom'; render();
+    }); });
     function pickHour(h){ selHour = (selHour === h ? null : h); render(); }
     el('crClock').addEventListener('click', function(e){ var p = e.target.closest('[data-h]'); if(p) pickHour(+p.getAttribute('data-h')); });
     el('crTop').addEventListener('click', function(e){ var p = e.target.closest('[data-h]'); if(p) pickHour(+p.getAttribute('data-h')); });

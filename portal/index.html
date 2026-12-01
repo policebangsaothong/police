@@ -497,6 +497,7 @@
   .lt-filter label{display:flex; flex-direction:column; gap:4px; margin:0; font-size:.82rem; color:var(--muted); min-width:150px}
   .lt-filter label.grow{flex:1; min-width:220px}
   .lt-filter select,.lt-filter input{height:38px; border-radius:10px; border:1px solid var(--line); background:rgba(5,12,28,.55); color:var(--text); font:inherit; font-size:.92rem; padding:0 10px}
+  .lt-filter input[type=date]{color-scheme:dark}
   .lt-filter select:focus,.lt-filter input:focus{outline:none; border-color:var(--gold)}
   .lt-kpi div.red b{color:#ff8a8a} .lt-kpi div.green b{color:#7ee2a8}
   .lt-kpi small.ksub{margin-top:2px; display:block; color:var(--muted); font-size:.78rem}
@@ -965,8 +966,10 @@
      </div>
      <div class="lt-filter">
        <label>ช่วงเวลา<select id="crPeriod">
-         <option value="month">เดือนนี้</option><option value="prev">เดือนที่แล้ว</option><option value="3m">3 เดือนล่าสุด</option><option value="year">ปีนี้</option><option value="all" selected>ทั้งหมด</option>
+         <option value="month">เดือนนี้</option><option value="prev">เดือนที่แล้ว</option><option value="3m">3 เดือนล่าสุด</option><option value="year">ปีนี้</option><option value="all" selected>ทั้งหมด</option><option value="custom">กำหนดวันที่เอง</option>
        </select></label>
+       <label>ตั้งแต่วันที่<input type="date" id="crFrom"></label>
+       <label>ถึงวันที่<input type="date" id="crTo"></label>
        <label>เขตตรวจ<select id="crZone"><option value="">ทุกเขต</option></select></label>
      </div>
      <div class="cr-chips" id="crCats"></div>
@@ -2399,6 +2402,6 @@
   })();
 })();
 </script>
-<script src="crime.js?v=4"></script>
+<script src="crime.js?v=5"></script>
 </body>
 </html>
