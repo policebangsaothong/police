@@ -211,6 +211,12 @@ a.mcard:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .rp-sign{display:flex;gap:10mm;color:#1b2333;font-size:9pt;text-align:center}
 .rp-sign div{min-width:42mm}
 .rp-sign .ln{border-bottom:.3mm dotted #6b7280;height:6mm;margin-bottom:1mm}
+.ds-flt{font-size:8.6pt;color:#0f2c5c;background:#eef2f8;border-radius:1mm;padding:.8mm 2.5mm}
+.rep-sheet .ds-list td{font-size:8.2pt;padding:.3mm 1.2mm;line-height:1.2}
+.rep-sheet .ds-list td small{color:#64748b;font-size:7.4pt}
+.rep-sheet .ds-list .ds-pl div{max-width:74mm;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ds-pk{font-size:8.3pt;color:#374151;margin-bottom:.8mm}.ds-pk b{color:#b42318}
+.ds-foot{margin-top:auto;font-size:7.8pt;color:#6b7280;border-top:.3mm solid #d6dbe4;padding-top:1.5mm;text-align:right}
 .cr-case{display:grid;grid-template-columns:9mm 1fr;gap:2.5mm;border:.3mm solid #d6dbe4;border-left:1.6mm solid #c62a32;border-radius:1.5mm;padding:2mm 2.6mm;break-inside:avoid}
 .cr-case .no{font-size:15pt;font-weight:800;color:#c62a32;text-align:center;line-height:1}
 .cr-case .plate{display:inline-block;border:.35mm solid #1b2333;border-radius:1mm;padding:.2mm 1.6mm;font-weight:800;background:#fff;font-size:10pt}
@@ -255,7 +261,7 @@ a.mcard:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 @media print{body[data-print=data] .ms-grid{display:block}body[data-print=data] .ms-card{margin-bottom:4mm;break-inside:auto}body[data-print=data] .ms-list li,body[data-print=data] .ms-h{break-inside:avoid}body[data-print=data] .ms-links,body[data-print=data] #msCats,body[data-print=data] .ms-tags .btn{display:none!important}}
 @media print{#viewCalDay:not([hidden]){display:block!important;padding:0!important;margin:0!important;max-width:none!important}body:has(#viewCalDay:not([hidden])){padding:0!important;gap:0!important;display:block!important;page:cdland}body:has(#viewCalDay:not([hidden])) *{page:cdland}body:has(#viewCalDay:not([hidden])) .app{min-height:0!important;height:auto!important;padding:0!important}#viewCalDay .rep-wrap{padding:0!important;overflow:visible!important}.memo{box-shadow:none!important;margin:0!important;width:100%!important;height:auto!important;overflow:visible!important;padding:3mm 5mm!important}.memo .tail{margin-top:4mm!important;break-inside:avoid;page-break-inside:avoid}.cd-rep,.memo table tr{break-inside:avoid;page-break-inside:avoid}.memo [contenteditable]{background:none!important}.cd-src{display:none}}
 @media print{#viewOps:not([hidden]){display:block!important;padding:0!important;margin:0!important;max-width:none!important}}
-@media print{#viewCarRep:not([hidden]){display:block!important;padding:0!important;margin:0!important;max-width:none!important}}
+@media print{#viewCarRep:not([hidden]),#viewDashRep:not([hidden]){display:block!important;padding:0!important;margin:0!important;max-width:none!important}}
 @page{size:A4 portrait;margin:0}
 @page cdland{size:A4 landscape;margin:0}
 @page datap{size:A4 portrait;margin:10mm}
@@ -321,7 +327,7 @@ a.mcard:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .cd-hint{font-size:13px;color:var(--muted,#6b7280)}
 @media print{
   html,body{background:#fff!important}
-  header.top,.site-foot,#tabs,body:not([data-print=data]) .view:not(#viewRep):not(#viewCarRep):not(#viewOps):not(#viewCalDay),body:not([data-print=data]) #viewDash,.rep-tools,.toast,.modal-bg{display:none!important}
+  header.top,.site-foot,#tabs,body:not([data-print=data]) .view:not(#viewRep):not(#viewDashRep):not(#viewCarRep):not(#viewOps):not(#viewCalDay),body:not([data-print=data]) #viewDash,.rep-tools,.toast,.modal-bg{display:none!important}
   #viewRep:not([hidden]){display:block!important;padding:0!important;margin:0!important;max-width:none!important}
   .rep-wrap{overflow:visible;padding:0}
   .rep-sheet{box-shadow:none;margin:0;width:210mm;height:297mm;min-height:0;overflow:hidden;page-break-after:avoid}
@@ -601,6 +607,7 @@ select.input.sm{min-height:30px;padding:3px 8px;width:auto;font-size:12.5px}
         <a href="#sec-cmp">เปรียบเทียบช่วงเวลา</a>
         <a href="#sec-filter">รายงาน</a>
         <a href="#sec-list" id="tabSearch">ค้นหาชื่อเหตุ</a>
+        <a href="#dashrep" id="tabDashRep">รายงานสรุป (พิมพ์/PDF)</a>
         <a href="https://docs.google.com/spreadsheets/d/1t2cDw5JzW2Q2GIJ9ipQKsp65fccHpwk0l1V6hUc9v70/edit#gid=1362863962" id="incSheetLink" target="_blank" rel="noopener" title="เปิดชีตรับแจ้งเหตุ 191 ใน Google Sheets">เปิดชีทรับแจ้งเหตุ ↗</a>
       </nav>
       <div class="top-right">
@@ -821,6 +828,19 @@ select.input.sm{min-height:30px;padding:3px 8px;width:auto;font-size:12.5px}
     <div class="rep-wrap"><div class="rep-sheet" id="opsSheet"><div class="empty">กำลังโหลด…</div></div></div>
   </section>
 
+  <section id="viewDashRep" class="view" hidden>
+    <div class="rep-tools">
+      <div><a class="back" href="#dashboard">‹ Dashboard</a><h1>รายงานสรุปเหตุรับแจ้ง 191 (A4)</h1><p class="note" id="dsMeta">กำลังโหลดข้อมูล 191…</p></div>
+      <div class="grp">
+        <label class="note">ตั้งแต่ <input class="input" type="date" id="dsFrom"></label>
+        <label class="note">ถึง <input class="input" type="date" id="dsTo"></label>
+        <button class="btn" type="button" id="dsGo">แสดง</button>
+        <button class="btn" type="button" id="dsPrint">พิมพ์</button><button class="btn green" type="button" data-pdf="#dsSheet" data-pdf-name="รายงานสรุปเหตุรับแจ้ง191" data-pdf-o="portrait">ดาวน์โหลด PDF</button><button class="btn" type="button" id="dsXls">ดาวน์โหลด Excel</button>
+      </div>
+    </div>
+    <div class="rep-wrap"><div class="rep-sheet" id="dsSheet"><div class="empty">กำลังโหลด…</div></div></div>
+  </section>
+
   <section id="viewCarRep" class="view" hidden>
     <div class="rep-tools">
       <div><a class="back" href="#cars">‹ ข้อมูลรถหาย</a><h1>สรุปรถหายประจำเดือน (A4)</h1><p class="note" id="crMeta">กำลังโหลดข้อมูล…</p></div>
@@ -911,7 +931,7 @@ select.input.sm{min-height:30px;padding:3px 8px;width:auto;font-size:12.5px}
           <div class="field"><label for="qDist">พื้นที่ / เขตตรวจ</label><select class="input" id="qDist"></select></div>
           <div class="field"><label for="qStatus">สถานะ</label><select class="input" id="qStatus"></select></div>
           <div class="btn-row"><button class="btn primary" type="submit">ค้นหา</button><button class="btn" type="button" id="qReset">รีเซ็ต</button></div>
-          <div class="btn-row"><button class="btn green" type="button" id="exportCsv">Export CSV</button><button class="btn" type="button" id="reportBtn">สรุปรายงาน</button></div>
+          <div class="btn-row"><button class="btn green" type="button" id="exportCsv">Export CSV</button><button class="btn primary" type="button" id="reportBtn">รายงานสรุป (พิมพ์ / PDF)</button></div>
           <p class="note">ตัวกรองมีผลกับตัวเลขสรุป แผนที่ รายการเหตุ และนาฬิกาอาชญากรรม</p>
         </form>
       </div>
@@ -1388,16 +1408,65 @@ $('#exportCsv').onclick=()=>{
   modal('Export CSV',`<p class="note">${list.length} รายการตามตัวกรองปัจจุบัน · คัดลอกแล้ววางลงไฟล์ .csv หรือ Excel</p><textarea class="input csv" id="csvBox" readonly>${esc(csv)}</textarea><div class="btn-row"><button class="btn primary" id="copyCsv">คัดลอกข้อมูล CSV</button></div>`,true);
   $('#copyCsv').onclick=()=>{const box=$('#csvBox');navigator.clipboard.writeText(box.value).then(()=>toast('คัดลอก CSV แล้ว')).catch(()=>{box.focus();box.select();toast('เลือกข้อความแล้ว กด Ctrl+C / ⌘C เพื่อคัดลอก')})};
 };
-$('#reportBtn').onclick=()=>{
-  const list=filtered();
-  const head='<tr><th>พื้นที่</th>'+CATS.map(c=>`<th style="text-align:right" title="${esc(c.name)}">${c.id}</th>`).join('')+'<th style="text-align:right">รวม</th><th style="text-align:right">รอดำเนินการ</th></tr>';
-  const body=DIST.map(d=>{const l=list.filter(r=>r.dist===d.id);return`<tr><td>${esc(d.name)}</td>${CATS.map(c=>`<td class="num" style="text-align:right">${l.filter(r=>r.cat===c.id).length}</td>`).join('')}<td class="num" style="text-align:right"><b>${l.length}</b></td><td class="num" style="text-align:right">${l.filter(r=>r.status==='pending').length}</td></tr>`}).join('');
-  const foot=`<tr><td><b>รวม</b></td>${CATS.map(c=>`<td class="num" style="text-align:right"><b>${list.filter(r=>r.cat===c.id).length}</b></td>`).join('')}<td class="num" style="text-align:right"><b>${list.length}</b></td><td class="num" style="text-align:right"><b>${list.filter(r=>r.status==='pending').length}</b></td></tr>`;
-  const hrs=Array(24).fill(0);list.forEach(r=>hrs[new Date(r.t).getHours()]++);const top=hrs.map((v,h)=>[h,v]).sort((a,b)=>b[1]-a[1]).slice(0,3);
-  modal('สรุปรายงานเหตุ',`<p class="note">ช่วง ${$('#scopeText').textContent} · ${list.length} เหตุ</p><div style="overflow-x:auto"><table>${'<thead>'+head+'</thead><tbody>'+body+foot+'</tbody>'}</table></div>
-  <div class="cat-list">${CATS.map(c=>`<div><i class="sw" style="background:${c.color}"></i>${c.id}. ${esc(c.name)}</div>`).join('')}</div>
-  <p><b>ช่วงเวลาที่เกิดเหตุสูงสุด:</b> ${top.map(([h,v])=>`${pad(h)}:00 น. (${v})`).join(', ')}</p>`,true);
-};
+$('#reportBtn').onclick=()=>{location.hash='#dashrep'};
+document.getElementById('tabDashRep').addEventListener('click',e=>{e.stopImmediatePropagation();e.preventDefault();location.hash='#dashrep'},true);
+
+/* ---------------- รายงานสรุป (A4) — ใช้ตัวกรองเดียวกับ Dashboard ยกเว้นช่วงวันที่ที่เลือกในหน้ารายงาน ---------------- */
+let dsInit=false;
+function dsList(){const keep=[F.from,F.to];F.from=$('#dsFrom').value||F.from;F.to=$('#dsTo').value||F.to;const L=ALL.filter(r=>inFilter(r));[F.from,F.to]=keep;return L.sort((a,b)=>b.t-a.t)}
+function dsFilterText(){const c=[];
+  if(F.cats.size<CATS.length)c.push('กลุ่ม '+[...F.cats].sort().join(', '));
+  if(F.dist!=='all')c.push(distById(F.dist).short);
+  if(F.status!=='all')c.push(STATUS[F.status]);
+  if(F.hour!==null)c.push(`${pad(F.hour)}:00–${pad(F.hour)}:59 น.`);
+  if(F.poly)c.push('Custom Polygon');
+  if(F.q)c.push('ค้นหา "'+F.q+'"');
+  return c.join(' · ')}
+function renderDashRep(){
+  if(!dsInit){dsInit=true;
+    $('#dsGo').onclick=()=>renderDashRep();
+    $('#dsPrint').onclick=()=>window.print();
+    $('#dsXls').onclick=()=>{const L=dsList();saveCsv([['วันที่','เวลา','เลขเหตุ','ประเภทเหตุ','กลุ่มเหตุ','พื้นที่','สถานที่','เวลาถึง (นาที)','สถานะ'],...L.map(r=>[fDate(r.t),fTime(r.t),(r.x191&&r.x191.no)||r.id,r.x191?r.x191.type:catById(r.cat).short,catById(r.cat).id+'. '+catById(r.cat).short,distById(r.dist).short,r.place||'',r.resp>0?(r.resp/60).toFixed(1):'',STATUS[r.status]])],'รายงานสรุปเหตุรับแจ้ง191_'+$('#dsFrom').value+'_'+$('#dsTo').value)};
+  }
+  if(!$('#dsFrom').value)$('#dsFrom').value=F.from;if(!$('#dsTo').value)$('#dsTo').value=F.to;
+  if(INC_STATE!=='ok'){$('#dsMeta').textContent=INC_STATE==='err'?'โหลดข้อมูล 191 ไม่สำเร็จ':'กำลังโหลดข้อมูล 191…';return}
+  const fT=parseD($('#dsFrom').value),tT=parseD($('#dsTo').value,true);
+  const L=dsList(),N=L.length,ft=dsFilterText();
+  $('#dsMeta').textContent=`${N} เหตุ`+(ft?` · ตัวกรองจาก Dashboard: ${ft}`:' · ทุกกลุ่มเหตุ ทุกพื้นที่');
+  const TH_FULL=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
+  const thD=t=>{const d=new Date(t);return`${d.getDate()} ${TH_FULL[d.getMonth()]} ${d.getFullYear()+543}`},thS=t=>{const d=new Date(t);return`${d.getDate()} ${TH_MON[d.getMonth()]}${String((d.getFullYear()+543)%100)}`};
+  const pct=n=>N?(n*100/N).toFixed(1):'0.0',avgR=a=>{const v=a.filter(r=>r.resp>0).map(r=>r.resp);return v.length?v.reduce((x,y)=>x+y,0)/v.length:0},mmss=x=>x?`${Math.floor(x/60)}:${pad(Math.round(x%60))}`:'–';
+  const now=new Date();
+  const kpi=`<div class="rp-kpi"><div style="--c:#0f2c5c"><b>${N}</b><span>เหตุทั้งหมด</span></div>${CATS.map(c=>`<div style="--c:${c.color}"><b>${L.filter(r=>r.cat===c.id).length}</b><span>${c.id}. ${esc(c.short)}</span></div>`).join('')}</div>`;
+  const areas=DIST.map(d=>({d,l:L.filter(r=>r.dist===d.id)})).filter(x=>x.l.length||!/ไม่ระบุ/.test(x.d.name));
+  const tArea=`<table class="rp-t"><thead><tr><th class="l">พื้นที่ / เขตตรวจ</th>${CATS.map(c=>`<th title="${esc(c.name)}"><span class="rp-dot" style="background:${c.color}"></span>${c.id}</th>`).join('')}<th>รวม</th><th>%</th><th>ถึงเฉลี่ย (นาที)</th></tr></thead><tbody>${areas.map(({d,l})=>`<tr><td class="l">${esc(d.short)}</td>${CATS.map(c=>{const n=l.filter(r=>r.cat===c.id).length;return`<td${n?'':' class="z"'}>${n||'–'}</td>`}).join('')}<td><b>${l.length}</b></td><td>${pct(l.length)}</td><td>${mmss(avgR(l))}</td></tr>`).join('')}<tr class="tot"><td class="l">รวม</td>${CATS.map(c=>`<td>${L.filter(r=>r.cat===c.id).length}</td>`).join('')}<td>${N}</td><td>${N?'100':'0'}</td><td>${mmss(avgR(L))}</td></tr></tbody></table>`;
+  const tm=new Map();L.forEach(r=>{const k=(r.x191?r.x191.type:catById(r.cat).short).trim()||'ไม่ระบุ';const o=tm.get(k)||{n:0,c:r.cat};o.n++;tm.set(k,o)});
+  const tops=[...tm].sort((a,b)=>b[1].n-a[1].n),top=tops.slice(0,10),tMax=Math.max(1,...top.map(x=>x[1].n));
+  const tTypes=`<table class="rp-t"><thead><tr><th>#</th><th class="l">ประเภทเหตุ</th><th>เหตุ</th><th class="l" style="width:34%">สัดส่วน</th></tr></thead><tbody>${top.map(([k,o],i)=>`<tr><td>${i+1}</td><td class="l"><span class="rp-dot" style="background:${catById(o.c).color}"></span>${esc(k)}</td><td><b>${o.n}</b></td><td class="l"><div class="rp-bar"><i style="width:${o.n*100/tMax}%;background:${catById(o.c).color}"></i></div></td></tr>`).join('')||'<tr><td colspan="4" class="z">ไม่มีข้อมูล</td></tr>'}${tops.length>10?`<tr><td></td><td class="l z" colspan="3">อีก ${tops.length-10} ประเภท รวม ${tops.slice(10).reduce((a,x)=>a+x[1].n,0)} เหตุ</td></tr>`:''}</tbody></table>`;
+  const H=Array(24).fill(0);L.forEach(r=>H[new Date(r.t).getHours()]++);const hM=Math.max(1,...H);
+  const pk=H.map((v,h)=>[h,v]).sort((a,b)=>b[1]-a[1]).filter(x=>x[1]).slice(0,3);
+  const W=180,Hh=46,bw=W/24;
+  const svg=`<svg viewBox="0 0 ${W} ${Hh+9}" aria-label="จำนวนเหตุรายชั่วโมง">${H.map((v,h)=>{const bh=v/hM*(Hh-7);return`<rect x="${(h*bw+.6).toFixed(2)}" y="${(Hh-bh).toFixed(2)}" width="${(bw-1.2).toFixed(2)}" height="${bh.toFixed(2)}" rx=".6" fill="${pk.some(p=>p[0]===h)?'#c62a32':(h>=6&&h<18?'#f0a020':'#1e3a6e')}"/>${v?`<text x="${(h*bw+bw/2).toFixed(2)}" y="${(Hh-bh-1).toFixed(2)}" font-size="3.2" text-anchor="middle" fill="#334155">${v}</text>`:''}`}).join('')}<line x1="0" y1="${Hh}" x2="${W}" y2="${Hh}" stroke="#94a3b8" stroke-width=".3"/>${[0,3,6,9,12,15,18,21].map(h=>`<text x="${(h*bw+bw/2).toFixed(2)}" y="${Hh+5}" font-size="3.4" text-anchor="middle" fill="#475569">${pad(h)}</text>`).join('')}</svg>`;
+  const DW=Array(7).fill(0);L.forEach(r=>DW[new Date(r.t).getDay()]++);const dM=Math.max(1,...DW),DN=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์','เสาร์'];
+  const wk=`<table class="rp-t"><tr>${DN.map((d,i)=>`<th${DW[i]===dM&&DW[i]?' style="background:#fde8e8"':''}>${d}</th>`).join('')}</tr><tr>${DW.map(v=>`<td${v===dM&&v?' style="background:#fde8e8;font-weight:800"':''}>${v||'–'}</td>`).join('')}</tr></table>`;
+  const day=Math.max(1,Math.round((tT-fT)/864e5));
+  const rowHtml=r=>{const c=catById(r.cat);return`<tr><td>${thS(r.t)} <small>${fTime(r.t)}</small></td><td class="l"><span class="rp-dot" style="background:${c.color}"></span>${esc(r.x191?r.x191.type:c.short)}</td><td class="l">${esc(distById(r.dist).short)}</td><td class="l ds-pl"><div>${esc(r.place||'')}</div></td><td>${r.resp>0?mmss(r.resp):'–'}</td><td>${STATUS[r.status]}</td></tr>`};
+  $('#dsSheet').innerHTML=`
+  <div class="rp-head"><img src="logo.png" alt=""><div><div class="t1">รายงานสรุปเหตุรับแจ้ง 191</div><div class="t2">งานป้องกันปราบปราม สถานีตำรวจภูธรบางเสาธง</div></div><div class="per">ช่วงวันที่<b>${thS(fT)} – ${thS(tT)}</b>${day} วัน · เฉลี่ย ${(N/day).toFixed(1)} เหตุ/วัน</div></div>
+  ${ft?`<div class="ds-flt">ตัวกรอง: ${esc(ft)}</div>`:''}
+  ${kpi}
+  <div><h3>๑. จำแนกตามพื้นที่และกลุ่มเหตุ <small>เวลาถึงที่เกิดเหตุเฉลี่ย ${mmss(avgR(L))} นาที</small></h3>${tArea}</div>
+  <div class="rp-two"><div><h3>๒. ประเภทเหตุที่เกิดมากที่สุด <small>${tops.length} ประเภท</small></h3>${tTypes}</div>
+    <div><h3>๓. ช่วงเวลาที่เกิดเหตุ <small>รายชั่วโมง / รายวัน</small></h3>${pk.length?`<div class="ds-pk">เกิดเหตุมากที่สุด: ${pk.map(([h,v])=>`<b>${pad(h)}.00–${pad((h+1)%24)}.00 น.</b> (${v})`).join(' · ')}</div>`:''}<div class="rp-hours">${svg}</div>
+    <div class="rp-leg"><span><i class="rp-dot" style="background:#f0a020"></i>กลางวัน 06–18 น.</span><span><i class="rp-dot" style="background:#1e3a6e"></i>กลางคืน</span><span><i class="rp-dot" style="background:#c62a32"></i>ชั่วโมงที่เกิดมากที่สุด</span></div>
+    <div style="margin-top:2mm">${wk}</div></div></div>
+  <div><h3>๔. รายการเหตุล่าสุด <small id="dsListNote"></small></h3><table class="rp-t ds-list"><thead><tr><th>วันที่</th><th class="l">ประเภทเหตุ</th><th class="l">พื้นที่</th><th class="l">สถานที่เกิดเหตุ</th><th>ถึง (นาที)</th><th>สถานะ</th></tr></thead><tbody id="dsRows">${L.slice(0,40).map(rowHtml).join('')||'<tr><td colspan="6" class="z">ไม่มีเหตุในช่วงที่เลือก</td></tr>'}</tbody></table></div>
+  <div class="ds-foot">ข้อมูลจากศูนย์รับแจ้งเหตุ 191 สภ.บางเสาธง · พิมพ์เมื่อ ${thD(now)} เวลา ${fTime(now)} น.</div>`;
+  /* keep the report on one A4 page: drop the oldest rows of the list until it fits */
+  const el=$('#dsSheet'),tb=$('#dsRows');
+  if(el.offsetWidth){const lim=el.offsetWidth*297/210+1;while(el.scrollHeight>lim&&tb.rows.length>3)tb.deleteRow(-1)}
+  $('#dsListNote').textContent=N?`แสดง ${Math.min(tb.rows.length,N)} จาก ${N} เหตุ${tb.rows.length<N?' · ดูครบทุกเหตุใน "ดาวน์โหลด Excel"':''}`:'';
+}
 
 /* ---------------- detail ---------------- */
 function openDetail(id){
@@ -1421,8 +1490,9 @@ $('#userBtn').onclick=()=>modal('บัญชีผู้ใช้',`<dl class="
 const SHEET_ID='1KSB1MjLVVbqcP__85zXeF6Yy87U4crPyIikhSHmQkxE';
 function route(){
   const h=location.hash;
-  const v=h.startsWith('#local')?'local':h==='#cars'?'cars':h==='#people'?'people':(h==='#calendar'||h==='#leave')?'cal':h.startsWith('#calday')?'calday':h==='#docs'?'docs':h.startsWith('#measures')?'meas':h.startsWith('#arrest')?'arrest':h.startsWith('#opsreport')?'ops':h.startsWith('#report')?'rep':h.startsWith('#carreport')?'crep':(h==='#dashboard'||h.startsWith('#sec-'))?'dash':'home';
-  $('#viewHome').hidden=v!=='home';$('#viewCars').hidden=v!=='cars';$('#viewPeople').hidden=v!=='people';$('#viewCal').hidden=v!=='cal';$('#viewCalDay').hidden=v!=='calday';$('#viewDocs').hidden=v!=='docs';$('#viewMeasures').hidden=v!=='meas';$('#viewArrest').hidden=v!=='arrest';$('#viewLocal').hidden=v!=='local';$('#viewRep').hidden=v!=='rep';$('#viewCarRep').hidden=v!=='crep';$('#viewOps').hidden=v!=='ops';$('#viewDash').hidden=v!=='dash';$('#tabs').hidden=v!=='dash';
+  const v=h.startsWith('#local')?'local':h==='#cars'?'cars':h==='#people'?'people':(h==='#calendar'||h==='#leave')?'cal':h.startsWith('#calday')?'calday':h==='#docs'?'docs':h.startsWith('#measures')?'meas':h.startsWith('#arrest')?'arrest':h.startsWith('#opsreport')?'ops':h.startsWith('#report')?'rep':h.startsWith('#carreport')?'crep':h.startsWith('#dashrep')?'drep':(h==='#dashboard'||h.startsWith('#sec-'))?'dash':'home';
+  $('#viewHome').hidden=v!=='home';$('#viewCars').hidden=v!=='cars';$('#viewPeople').hidden=v!=='people';$('#viewCal').hidden=v!=='cal';$('#viewCalDay').hidden=v!=='calday';$('#viewDocs').hidden=v!=='docs';$('#viewMeasures').hidden=v!=='meas';$('#viewArrest').hidden=v!=='arrest';$('#viewLocal').hidden=v!=='local';$('#viewRep').hidden=v!=='rep';$('#viewCarRep').hidden=v!=='crep';$('#viewDashRep').hidden=v!=='drep';$('#viewOps').hidden=v!=='ops';$('#viewDash').hidden=v!=='dash';$('#tabs').hidden=v!=='dash';
+  if(v==='drep')renderDashRep();
   if(v==='dash'){initMap();setTimeout(sizeMaps,30);renderAll();if(h.startsWith('#sec-'))document.querySelector(h)?.scrollIntoView();else scrollTo(0,0)}
   else scrollTo(0,0);
   if(v==='local'){const lc=lcatFromHash();if(lc!==LCAT){LCAT=lc;localLoaded=false;$('#localQ').value='';$('#localCat').value='';$('#localZone').value=''}renderLcats();countLcats();initLocalMap();setTimeout(()=>LOCMAP&&LOCMAP.invalidateSize(),30);if(!localLoaded)loadLocal();else{renderLocal();if(Date.now()-localAt>30000)loadLocal(true)}}
@@ -2177,7 +2247,7 @@ async function loadIncidents(){
     const pm=new Date(mx.getFullYear(),mx.getMonth()-1,1);
     $('#aFrom').value=iso(pm);$('#aTo').value=iso(new Date(mx.getFullYear(),mx.getMonth(),0));$('#bFrom').value=DEF.from;$('#bTo').value=DEF.to;
   }
-  renderAll();if(!$('#viewHome').hidden)renderHome();if(!$('#viewRep').hidden)renderRep();if(!$('#viewCarRep').hidden&&carsLoaded)renderCarRep();
+  renderAll();if(!$('#viewHome').hidden)renderHome();if(!$('#viewRep').hidden)renderRep();if(!$('#viewDashRep').hidden)renderDashRep();if(!$('#viewCarRep').hidden&&carsLoaded)renderCarRep();
   if(INC_STATE==='err')toast('โหลดข้อมูลเหตุจาก Google Sheets ไม่สำเร็จ');
 }
 
