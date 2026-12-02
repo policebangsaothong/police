@@ -216,6 +216,13 @@ a.mcard:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .rep-sheet .ds-list td small{color:#64748b;font-size:7.4pt}
 .rep-sheet .ds-list .ds-pl div{max-width:74mm;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ds-pk{font-size:8.3pt;color:#374151;margin-bottom:.8mm}.ds-pk b{color:#b42318}
+.ds-map{display:grid;grid-template-columns:1fr 1fr;gap:4mm;align-items:start}
+.ds-msvg{display:flex;justify-content:center;border:.3mm solid #d6dbe4;border-radius:1.5mm;background:#fbfcfe;overflow:hidden}
+.ds-msvg svg{height:100%;width:auto;max-width:100%;display:block}
+.ds-mside{display:flex;flex-direction:column;gap:2.5mm}
+.ds-leg{display:grid;grid-template-columns:1fr 1fr;gap:.6mm 3mm;margin:0}
+.ds-hot{font-size:8.3pt;border:.3mm solid #f5c2c2;background:#fff5f5;border-radius:1.5mm;padding:1.5mm 2.5mm}
+.ds-hot ol{margin:.8mm 0 0;padding-left:4.5mm}.ds-hot li{margin:.6mm 0;line-height:1.25}.ds-hot li span{color:#64748b;font-size:7.6pt}
 .ds-foot{margin-top:auto;font-size:7.8pt;color:#6b7280;border-top:.3mm solid #d6dbe4;padding-top:1.5mm;text-align:right}
 .cr-case{display:grid;grid-template-columns:9mm 1fr;gap:2.5mm;border:.3mm solid #d6dbe4;border-left:1.6mm solid #c62a32;border-radius:1.5mm;padding:2mm 2.6mm;break-inside:avoid}
 .cr-case .no{font-size:15pt;font-weight:800;color:#c62a32;text-align:center;line-height:1}
@@ -1450,7 +1457,23 @@ function renderDashRep(){
   const DW=Array(7).fill(0);L.forEach(r=>DW[new Date(r.t).getDay()]++);const dM=Math.max(1,...DW),DN=['อาทิตย์','จันทร์','อังคาร','พุธ','พฤหัสฯ','ศุกร์','เสาร์'];
   const wk=`<table class="rp-t"><tr>${DN.map((d,i)=>`<th${DW[i]===dM&&DW[i]?' style="background:#fde8e8"':''}>${d}</th>`).join('')}</tr><tr>${DW.map(v=>`<td${v===dM&&v?' style="background:#fde8e8;font-weight:800"':''}>${v||'–'}</td>`).join('')}</tr></table>`;
   const day=Math.max(1,Math.round((tT-fT)/864e5));
-  const rowHtml=r=>{const c=catById(r.cat);return`<tr><td>${thS(r.t)} <small>${fTime(r.t)}</small></td><td class="l"><span class="rp-dot" style="background:${c.color}"></span>${esc(r.x191?r.x191.type:c.short)}</td><td class="l">${esc(distById(r.dist).short)}</td><td class="l ds-pl"><div>${esc(r.place||'')}</div></td><td>${r.resp>0?mmss(r.resp):'–'}</td><td>${STATUS[r.status]}</td></tr>`};
+  /* แผนที่อาชญากรรม: เขตตรวจ + จุดเกิดเหตุ */
+  const zc={};L.forEach(r=>{zc[r.dist]=(zc[r.dist]||0)+1});const zmax=Math.max(1,...Object.values(zc));
+  const allP=DIST.flatMap(d=>d.ring),la=allP.map(p=>p[0]),ln=allP.map(p=>p[1]);
+  const [y0,y1,x0,x1]=[Math.min(...la),Math.max(...la),Math.min(...ln),Math.max(...ln)],MW=300,MH=MW*(y1-y0)/((x1-x0)*Math.cos(13.6*Math.PI/180));
+  const P=([a,b])=>[+((b-x0)/(x1-x0)*(MW-8)+4).toFixed(1),+((y1-a)/(y1-y0)*(MH-8)+4).toFixed(1)];
+  const pts=L.filter(r=>r.lat&&r.lng&&r.lat>=y0-.01&&r.lat<=y1+.01&&r.lng>=x0-.01&&r.lng<=x1+.01);
+  const cell={},cs=.004;pts.forEach(r=>{const k=Math.round(r.lat/cs)+'_'+Math.round(r.lng/cs);(cell[k]=cell[k]||[]).push(r)});
+  const hot=Object.values(cell).filter(a=>a.length>=2).sort((a,b)=>b.length-a.length).slice(0,6);
+  let msvg=`<svg viewBox="0 0 ${MW} ${MH.toFixed(0)}" role="img" aria-label="แผนที่จุดเกิดเหตุ" preserveAspectRatio="xMidYMid meet">`;
+  DIST.forEach(d=>{const v=zc[d.id]||0;msvg+=`<polygon points="${d.ring.map(p=>P(p).join(',')).join(' ')}" fill="${v?'#c62a32':'#eef0f4'}" fill-opacity="${v?(.06+.22*v/zmax).toFixed(2):.7}" stroke="${d.fill}" stroke-width="1.2"/>`});
+  hot.forEach(a=>{const c=P([a.reduce((x,r)=>x+r.lat,0)/a.length,a.reduce((x,r)=>x+r.lng,0)/a.length]);msvg+=`<circle cx="${c[0]}" cy="${c[1]}" r="${(7+a.length*1.4).toFixed(1)}" fill="#ef4444" fill-opacity=".18" stroke="#ef4444" stroke-opacity=".5" stroke-width=".6" stroke-dasharray="2 1.5"/>`});
+  [...pts].sort((a,b)=>a.t-b.t).forEach(r=>{const [x,y]=P([r.lat,r.lng]);msvg+=`<circle cx="${x}" cy="${y}" r="3.3" fill="${catById(r.cat).color}" stroke="#fff" stroke-width=".8"/>`});
+  DIST.forEach(d=>{const v=zc[d.id]||0,c=d.ring.reduce((a,p)=>[a[0]+p[0]/d.ring.length,a[1]+p[1]/d.ring.length],[0,0]),[x,y]=P(c);msvg+=`<text x="${x}" y="${y}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1b2333" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(d.short.replace('ตู้ยาม',''))}</text><text x="${x}" y="${y+13}" text-anchor="middle" font-size="12.5" font-weight="800" fill="#b42318" paint-order="stroke" stroke="#fff" stroke-width="2.6">${v} เหตุ</text>`});
+  msvg+='</svg>';
+  const zTab=`<table class="rp-t"><thead><tr><th class="l">เขตตรวจ / ตู้ยาม</th><th>เหตุ</th><th class="l" style="width:40%">สัดส่วน</th></tr></thead><tbody>${DIST.map(d=>({d,v:zc[d.id]||0})).filter(x=>x.v||!/ไม่ระบุ/.test(x.d.name)).sort((a,b)=>b.v-a.v).map(({d,v})=>`<tr><td class="l"><span class="rp-dot" style="background:${d.fill};border-radius:.6mm"></span>${esc(d.short)}</td><td><b>${v||'–'}</b></td><td class="l"><div class="rp-bar"><i style="width:${v*100/zmax}%;background:#c62a32"></i></div></td></tr>`).join('')}</tbody></table>`;
+  const hotTxt=hot.slice(0,4).map((a,i)=>{const tm=new Map();a.forEach(r=>{const k=r.x191?r.x191.type:catById(r.cat).short;tm.set(k,(tm.get(k)||0)+1)});const top=[...tm].sort((x,y)=>y[1]-x[1])[0];const pl=(a.find(r=>r.place)||{}).place||'';return`<li><b>${a.length} เหตุ</b> · ${esc(distById(a[0].dist).short)} · ส่วนใหญ่ ${esc(top[0])}${pl?`<br><span>${esc(pl.slice(0,48))}</span>`:''}</li>`}).join('');
+  const noPos=N-pts.length;
   $('#dsSheet').innerHTML=`
   <div class="rp-head"><img src="logo.png" alt=""><div><div class="t1">รายงานสรุปเหตุรับแจ้ง 191</div><div class="t2">งานป้องกันปราบปราม สถานีตำรวจภูธรบางเสาธง</div></div><div class="per">ช่วงวันที่<b>${thS(fT)} – ${thS(tT)}</b>${day} วัน · เฉลี่ย ${(N/day).toFixed(1)} เหตุ/วัน</div></div>
   ${ft?`<div class="ds-flt">ตัวกรอง: ${esc(ft)}</div>`:''}
@@ -1460,12 +1483,15 @@ function renderDashRep(){
     <div><h3>๓. ช่วงเวลาที่เกิดเหตุ <small>รายชั่วโมง / รายวัน</small></h3>${pk.length?`<div class="ds-pk">เกิดเหตุมากที่สุด: ${pk.map(([h,v])=>`<b>${pad(h)}.00–${pad((h+1)%24)}.00 น.</b> (${v})`).join(' · ')}</div>`:''}<div class="rp-hours">${svg}</div>
     <div class="rp-leg"><span><i class="rp-dot" style="background:#f0a020"></i>กลางวัน 06–18 น.</span><span><i class="rp-dot" style="background:#1e3a6e"></i>กลางคืน</span><span><i class="rp-dot" style="background:#c62a32"></i>ชั่วโมงที่เกิดมากที่สุด</span></div>
     <div style="margin-top:2mm">${wk}</div></div></div>
-  <div><h3>๔. รายการเหตุล่าสุด <small id="dsListNote"></small></h3><table class="rp-t ds-list"><thead><tr><th>วันที่</th><th class="l">ประเภทเหตุ</th><th class="l">พื้นที่</th><th class="l">สถานที่เกิดเหตุ</th><th>ถึง (นาที)</th><th>สถานะ</th></tr></thead><tbody id="dsRows">${L.slice(0,40).map(rowHtml).join('')||'<tr><td colspan="6" class="z">ไม่มีเหตุในช่วงที่เลือก</td></tr>'}</tbody></table></div>
+  <div class="ds-mapsec"><h3>๔. แผนที่อาชญากรรม — จุดที่เกิดเหตุ <small>${pts.length} จุด${noPos?` · ไม่มีพิกัด ${noPos} เหตุ`:''}</small></h3><div class="ds-map"><div class="ds-msvg">${msvg}</div><div class="ds-mside">
+    <div class="rp-leg ds-leg">${CATS.map(c=>`<span><i class="rp-dot" style="background:${c.color}"></i>${c.id}. ${esc(c.short)}</span>`).join('')}<span><i class="rp-dot" style="background:#ef444455;border:.3mm dashed #ef4444"></i>บริเวณเกิดเหตุซ้ำ</span></div>
+    ${zTab}
+    ${hot.length?`<div class="ds-hot"><b>บริเวณเกิดเหตุซ้ำ (รัศมีประมาณ 250 ม.)</b><ol>${hotTxt}</ol></div>`:''}
+  </div></div></div>
   <div class="ds-foot">ข้อมูลจากศูนย์รับแจ้งเหตุ 191 สภ.บางเสาธง · พิมพ์เมื่อ ${thD(now)} เวลา ${fTime(now)} น.</div>`;
-  /* keep the report on one A4 page: drop the oldest rows of the list until it fits */
-  const el=$('#dsSheet'),tb=$('#dsRows');
-  if(el.offsetWidth){const lim=el.offsetWidth*297/210+1;while(el.scrollHeight>lim&&tb.rows.length>3)tb.deleteRow(-1)}
-  $('#dsListNote').textContent=N?`แสดง ${Math.min(tb.rows.length,N)} จาก ${N} เหตุ${tb.rows.length<N?' · ดูครบทุกเหตุใน "ดาวน์โหลด Excel"':''}`:'';
+  /* keep the report on one A4 page: the map takes whatever height is left */
+  const el=$('#dsSheet'),mv=el.querySelector('.ds-msvg');
+  if(el.offsetWidth&&mv){const lim=el.offsetWidth*297/210+1;let h=150;mv.style.height=h+'mm';while(el.scrollHeight>lim&&h>50){h-=3;mv.style.height=h+'mm'}}
 }
 
 /* ---------------- detail ---------------- */
