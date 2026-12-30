@@ -1908,7 +1908,7 @@ async function loadLeaveSheet(){ // "ข้อมูลการลา": ลำ�
 }
 /* one tab per month, named like "ภารกิจเดือน พ.ย.69". Known gids load directly; any later month is looked up by its
    tab name (a few common spellings), so a new month's tab shows up on its own once it is created in the sheet. */
-const MIS_GID={'ต.ค.69':1038563176,'พ.ย.69':1817036421,'ธ.ค.69':628677856};
+const MIS_GID={'ต.ค.69':1038563176,'พ.ย.69':1817036421,'ธ.ค.69':628677856,'ม.ค.70':842931125};
 const MIS_FOUND=store.get('misFound',{}),MIS_MISS={};
 function misTabs(){const out=[],now=new Date();let y=2026,m=9;const end=new Date(now.getFullYear(),now.getMonth()+7,1);while(new Date(y,m,1)<end){const k=TH_MON[m]+String((y+543)%100);out.push({k,m,y,gid:MIS_GID[k]});m++;if(m>11){m=0;y++}}return out}
 const misGidOf=(y,m)=>MIS_GID[TH_MON[m]+String((y+543)%100)];
